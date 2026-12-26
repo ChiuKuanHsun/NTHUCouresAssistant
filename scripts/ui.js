@@ -415,10 +415,28 @@ const NthuCourseHelperUI = {
         const row = course.element;
         course.pinned = true;
         row.style.display = '';
-        const rect = row.getBoundingClientRect();
-        window.scrollBy(0, rect.top - (window.innerHeight - rect.height) / 2);
-        row.classList.add('nthu-helper-located');
-        setTimeout(() => row.classList.remove('nthu-helper-located'), 2500);
+
+        let highlightTimer = null;
+        const center = () => {
+            const rect = row.getBoundingClientRect();
+            window.scrollBy(0, rect.top - (window.innerHeight - rect.height) / 2);
+            row.classList.add('nthu-helper-located');
+            clearTimeout(highlightTimer);
+            highlightTimer = setTimeout(() => row.classList.remove('nthu-helper-located'), 2500);
+        };
+        center();
+
+        // 剛載入的頁面還會陸續填進擋修、標籤和即時人數，上面的列一變高，這一列就被推出畫面。
+        // 所以表格大小一變就重新置中，直到使用者自己動手為止
+        const observer = new ResizeObserver(center);
+        observer.observe(row.closest('table'));
+        const userActed = new AbortController();
+        ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(type => {
+            window.addEventListener(type, () => {
+                observer.disconnect();
+                userActed.abort();
+            }, { passive: true, signal: userActed.signal });
+        });
     },
 
     /**
