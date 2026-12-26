@@ -14,6 +14,7 @@
 [![Rating](https://img.shields.io/chrome-web-store/rating/amljcdhkpahlpbfniijlgknmdecajoel?style=flat-square&color=ffc83d&label=Rating)](https://chromewebstore.google.com/detail/amljcdhkpahlpbfniijlgknmdecajoel/reviews?hl=en)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285f4?style=flat-square&logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)
 [![JavaScript](https://img.shields.io/badge/JavaScript-no_build_step-f7df1e?style=flat-square&logo=javascript&logoColor=black)](#development)
+[![License](https://img.shields.io/badge/License-GPL--3.0-3d32a0?style=flat-square)](LICENSE)
 [![Support](https://img.shields.io/badge/Support-ko--fi-ff5e5b?style=flat-square&logo=kofi&logoColor=white)](https://kuanhsun.pages.dev/support?lang=en)
 
 [Screenshots](#screenshots) • [Features](#features) • [How it works](#how-it-works) • [Getting started](#getting-started) • [Using it](#using-it) • [FAQ](#faq)
@@ -279,10 +280,18 @@ enrollment results are subject to the Academic Information System.
 
 ---
 
+## License
+
+[GPL-3.0](LICENSE) · Copyright © 2025–2026 KuanHsun
+
+The gear icon in the toolbar popup is from [Lucide](https://lucide.dev), under the ISC License.
+
+---
+
 ## Support
 
-NTHU Course Selection Assistant is free and has no ads. If it saved you some time, you can buy me a
-coffee.
+NTHU Course Selection Assistant is free and open source, with no ads. If it saved you some time, you
+can buy me a coffee.
 
 <!-- prettier-ignore -->
 <div align="center">

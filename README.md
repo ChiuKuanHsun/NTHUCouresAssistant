@@ -14,6 +14,7 @@
 [![評分](https://img.shields.io/chrome-web-store/rating/amljcdhkpahlpbfniijlgknmdecajoel?style=flat-square&color=ffc83d&label=%E8%A9%95%E5%88%86)](https://chromewebstore.google.com/detail/amljcdhkpahlpbfniijlgknmdecajoel/reviews)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285f4?style=flat-square&logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)
 [![JavaScript](https://img.shields.io/badge/JavaScript-%E5%85%8D%E7%B7%A8%E8%AD%AF-f7df1e?style=flat-square&logo=javascript&logoColor=black)](#開發)
+[![授權](https://img.shields.io/badge/%E6%8E%88%E6%AC%8A-GPL--3.0-3d32a0?style=flat-square)](LICENSE)
 [![支持開發](https://img.shields.io/badge/%E6%94%AF%E6%8C%81%E9%96%8B%E7%99%BC-ko--fi-ff5e5b?style=flat-square&logo=kofi&logoColor=white)](https://kuanhsun.pages.dev/support?lang=zh-TW)
 
 [實際畫面](#實際畫面) • [功能](#功能) • [運作方式](#運作方式) • [開始使用](#開始使用) • [怎麼操作](#怎麼操作) • [常見問題](#常見問題)
@@ -250,9 +251,17 @@ git clone https://github.com/ChiuKuanHsun/NTHUCouresAssistant.git
 
 ---
 
+## 授權
+
+[GPL-3.0](LICENSE) · Copyright © 2025–2026 KuanHsun
+
+工具列視窗的齒輪圖示來自 [Lucide](https://lucide.dev)，採用 ISC License。
+
+---
+
 ## 支持開發
 
-清大選課助手免費，也沒有廣告。如果它幫你省了一點時間，可以請我喝杯咖啡。
+清大選課助手免費、開源，也沒有廣告。如果它幫你省了一點時間，可以請我喝杯咖啡。
 
 <!-- prettier-ignore -->
 <div align="center">
