@@ -117,7 +117,10 @@ const NthuCourseFilter = {
         return Array.from(document.querySelectorAll('.campus-options input:checked')).map(cb => cb.value);
     },
 
-    // 主篩選函數
+    /**
+     * 主篩選函數
+     * @returns {{ visible: number, total: number }} 篩選後顯示的課程數與總數
+     */
     filterAll(table, courses, enrolledCourses) {
         const nameQuery = document.getElementById('nthu-helper-filter-name').value.toLowerCase();
         const teacherQuery = document.getElementById('nthu-helper-filter-teacher').value.toLowerCase();
@@ -141,9 +144,14 @@ const NthuCourseFilter = {
         const campusFilterExists = !!document.querySelector('.campus-options input');
         const selectedCampuses = this.getSelectedCampuses();
 
+        let visible = 0;
+        let total = 0;
+
         courses.forEach((course) => {
-            const row = course.element;
-            if (!row || !course) return;
+            // 解析不出來的列在陣列裡是 null（保留位置讓索引對得上）
+            const row = course && course.element;
+            if (!row) return;
+            total += 1;
 
             const nameMatch = !nameQuery || course.name.toLowerCase().includes(nameQuery) || course.nameEn.toLowerCase().includes(nameQuery);
             const teacherMatch = !teacherQuery || course.teacher.toLowerCase().includes(teacherQuery);
@@ -169,11 +177,15 @@ const NthuCourseFilter = {
             const campusMatch = !campusFilterExists ||
                 selectedCampuses.includes(course.campus || NthuCourseParser.parseCampus(course.room || ''));
 
-            if (nameMatch && teacherMatch && courseNoMatch && timeSelectMatch && clashMatch && categoryMatch && campusMatch) {
+            // pinned：使用者剛指定要看的那一門（見 locateCourse），不受篩選影響
+            if (course.pinned || (nameMatch && teacherMatch && courseNoMatch && timeSelectMatch && clashMatch && categoryMatch && campusMatch)) {
                 row.style.display = '';
+                visible += 1;
             } else {
                 row.style.display = 'none';
             }
         });
+
+        return { visible, total };
     }
 };

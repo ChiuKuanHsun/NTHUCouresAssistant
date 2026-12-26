@@ -39,6 +39,31 @@
     margin-bottom: 5px;
 }
 
+/* 目前顯示幾門課：面板收合時也看得到 */
+.nthu-helper-filter-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 auto 5px 12px; /* 右邊 auto 把按鈕組推到最右側 */
+    font-size: 14px;
+    color: #666;
+    white-space: nowrap;
+}
+#nthu-helper-visible-count.has-hidden {
+    color: #a05a00;
+    font-weight: bold;
+}
+#nthu-helper-clear-filters-btn {
+    padding: 2px 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background-color: #fff;
+    cursor: pointer;
+}
+#nthu-helper-clear-filters-btn[hidden] {
+    display: none;
+}
+
 /* 不要用 max-height 動畫：此面板在課程表格正上方，動畫期間每一影格都會
    讓底下數百列的表格重新排版＋重繪，造成展開/收合時的卡頓。改用 display
    直接切換，收合時內容完全不渲染，展開只觸發一次重排。 */
@@ -417,16 +442,16 @@ input:checked + .slider:before {
   background-color: #e0e0e0;
 }
 /* 拖曳中：關掉 hover 與過渡，讓框選範圍即時反映，不會被單格 hover 顏色干擾 */
-.nthu-helper-time-grid.drag-selecting .time-slot {
+:is(.nthu-helper-time-grid, .time-finder-grid).drag-selecting .time-slot {
   transition: none;
 }
-.nthu-helper-time-grid.drag-selecting .time-slot:hover {
+:is(.nthu-helper-time-grid, .time-finder-grid).drag-selecting .time-slot:hover {
   background-color: #f0f0f0;
 }
-.nthu-helper-time-grid.drag-selecting .time-slot.enrolled-slot-normal:hover {
+:is(.nthu-helper-time-grid, .time-finder-grid).drag-selecting .time-slot.enrolled-slot-normal:hover {
   background-color: #ffdddd;
 }
-.nthu-helper-time-grid.drag-selecting .time-slot.enrolled-slot-ge:hover {
+:is(.nthu-helper-time-grid, .time-finder-grid).drag-selecting .time-slot.enrolled-slot-ge:hover {
   background-color: #fffacd;
 }
 .time-slot.selected {
@@ -526,7 +551,8 @@ td:hover .nthu-helper-ai-btn {
   z-index: 9999;
   border-radius: 6px;
   min-width: 200px; /* 設定最小寬度 */
-  overflow: hidden; /* 確保圓角效果 */
+  max-height: calc(100vh - 16px); /* 上方 frame 被拉得很矮時改成可捲動 */
+  overflow: hidden auto; /* 確保圓角效果 */
 }
 #nthu-helper-search-menu .menu-title {
   padding: 8px 12px;
@@ -618,18 +644,25 @@ td:hover .nthu-helper-ai-btn {
   border-radius: 8px;
 }
 
+/* 右側留一條空間給浮動按鈕，才不會壓在表格的「大綱」按鈕上 */
+body.nthu-helper-has-floating {
+  padding-right: 58px;
+}
+
 /* --- 回到最上方按鈕 --- */
 #nthu-helper-back-to-top {
   position: fixed;
   bottom: 10px;
-  right: 30px;
+  right: 10px;
+  width: 40px;
+  height: 40px;
   z-index: 99;
   border: none;
   outline: none;
   background-color: #555;
   color: white;
   cursor: pointer;
-  padding: 10px 15px;
+  padding: 0;
   border-radius: 50%;
   font-size: 18px;
   opacity: 0;
@@ -659,9 +692,10 @@ td:hover .nthu-helper-ai-btn {
     align-items: center;
 }
 
-/* 標題列右側的四顆按鈕共用同一組樣式（原本是每個 ID 各寫一份完全相同的規則）。
+/* 標題列右側的按鈕共用同一組樣式（原本是每個 ID 各寫一份完全相同的規則）。
    間距交給 .nthu-helper-header-actions 的 gap 處理，不再用 margin-left: auto，
    否則在 flex 容器裡每顆都吃到 auto 會把按鈕彼此推開。 */
+#nthu-helper-search-syllabus-btn,
 #nthu-helper-open-prefs-btn,
 #nthu-helper-open-temp-list-btn,
 #nthu-helper-save-schedule-btn,
@@ -687,90 +721,16 @@ td:hover .nthu-helper-ai-btn {
     background-color: #e9ecef;
     color: #6c757d;
 }
-/* --- Loading Spinner 動畫 --- */
-.spinner {
-  position: absolute;
-  width: 6px;
-  height: 7px;
-}
-
-.spinner div {
-  position: absolute;
-  width: 50%;
-  height: 150%;
-  background: #515151;
-  transform: rotate(calc(var(--rotation) * 1deg)) translate(0, calc(var(--translation) * 1%));
-  animation: spinner-fzua35 1s calc(var(--delay) * 1s) infinite ease;
-}
-
-.spinner div:nth-child(1) {
-  --delay: 0.1;
-  --rotation: 36;
-  --translation: 150;
-}
-
-.spinner div:nth-child(2) {
-  --delay: 0.2;
-  --rotation: 72;
-  --translation: 150;
-}
-
-.spinner div:nth-child(3) {
-  --delay: 0.3;
-  --rotation: 108;
-  --translation: 150;
-}
-
-.spinner div:nth-child(4) {
-  --delay: 0.4;
-  --rotation: 144;
-  --translation: 150;
-}
-
-.spinner div:nth-child(5) {
-  --delay: 0.5;
-  --rotation: 180;
-  --translation: 150;
-}
-
-.spinner div:nth-child(6) {
-  --delay: 0.6;
-  --rotation: 216;
-  --translation: 150;
-}
-
-.spinner div:nth-child(7) {
-  --delay: 0.7;
-  --rotation: 252;
-  --translation: 150;
-}
-
-.spinner div:nth-child(8) {
-  --delay: 0.8;
-  --rotation: 288;
-  --translation: 150;
-}
-
-.spinner div:nth-child(9) {
-  --delay: 0.9;
-  --rotation: 324;
-  --translation: 150;
-}
-
-.spinner div:nth-child(10) {
-  --delay: 1;
-  --rotation: 360;
-  --translation: 150;
-}
-
-@keyframes spinner-fzua35 {
-  0%, 10%, 20%, 30%, 50%, 60%, 70%, 80%, 90%, 100% {
-    transform: rotate(calc(var(--rotation) * 1deg)) translate(0, calc(var(--translation) * 1%));
-  }
-
-  50% {
-    transform: rotate(calc(var(--rotation) * 1deg)) translate(0, calc(var(--translation) * 1.5%));
-  }
+/* --- 更新即時人數時的載入圈 ---
+   只用一個元素：通識頁有兩百多列，舊版每列 10 個動畫 <div>，光插入就要重排一百多毫秒。 */
+.live-count-spinner {
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 2px solid #c9d4f0;
+  border-top-color: #3d32a0;
+  border-radius: 50%;
+  animation: spinner-spin 0.8s linear infinite;
 }
 .bookmark {
   cursor: pointer;
@@ -812,19 +772,20 @@ td:hover .nthu-helper-ai-btn {
   }
 }
 
-/* --- 【新增】浮動「查看暫存」按鈕樣式 --- */
-#nthu-helper-saved-list-btn {
+/* --- 浮動按鈕：查看暫存、依時段找課 --- */
+#nthu-helper-saved-list-btn,
+#nthu-helper-time-finder-btn {
   position: fixed;
-  bottom: 20px;
-  left: 30px; /* 與回到頂部按鈕相對 */
+  bottom: 60px; /* 疊在「回到最上方」的上面；放左邊會蓋住「加選」按鈕 */
+  right: 8px;
   z-index: 99;
   border: none;
   outline: none;
   background-color: #adb5bd; /* 預設灰色 */
   color: white;
   cursor: pointer;
-  width: 50px;
-  height: 50px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   font-size: 18px;
   box-shadow: 0 4px 8px rgba(0,0,0,0.2);
@@ -832,6 +793,14 @@ td:hover .nthu-helper-ai-btn {
   justify-content: center;
   align-items: center;
   transition: background-color 0.3s ease;
+}
+
+#nthu-helper-time-finder-btn {
+  bottom: 112px; /* 疊在「查看暫存」的上面 */
+  background-color: #3d32a0;
+}
+#nthu-helper-time-finder-btn:hover {
+  background-color: #5246c2;
 }
 
 #nthu-helper-saved-list-btn.active {
@@ -878,11 +847,6 @@ td:hover .nthu-helper-ai-btn {
     height: 100%;
     position: relative; /* 確保偽元素相對於它定位 */
     animation: spinner-spin 1.5s linear infinite;
-}
-
-/* 移除舊的 div 基礎的 spinner 樣式 */
-.spinner-wrapper .spinner div {
-    display: none;
 }
 
 /* 關鍵：使用 ::before 偽元素來製作旋轉的弧形 */
@@ -1010,16 +974,18 @@ td:hover .nthu-helper-ai-btn {
 .saved-courses-table th:nth-child(8),
 .saved-courses-table td:nth-child(8) { width: 10%; text-align: center; }
 /* --- 歷年成績分佈 Modal 樣式 --- */
-#nthu-helper-modal-content.grade-stats-modal {
+#nthu-helper-modal-content.grade-stats-modal,
+#nthu-helper-modal-content.syllabus-search-modal {
     width: 92%;
     max-width: 1100px;
     height: auto;
     max-height: 85vh;
 }
-.grade-stats-modal .modal-header {
+.grade-stats-modal .modal-header,
+.syllabus-search-modal .modal-header {
     gap: 10px;
 }
-.grade-stats-modal .grade-stats-subtitle {
+.grade-stats-subtitle {
     color: #555;
     font-size: small;
     margin-right: auto;
@@ -1117,6 +1083,283 @@ td:hover .nthu-helper-ai-btn {
 .grade-stats-table tr.grade-stats-match td {
     background-color: #fff3bf;
     font-weight: bold;
+}
+
+/* 歷年開課：上方 frame 通常不高，超過兩三排就在區塊內捲動，不擠掉成績表 */
+.course-history {
+    flex: none;
+    max-height: 84px;
+    overflow-y: auto;
+    padding: 8px 15px;
+    border-bottom: 1px solid #eee;
+    font-size: 13px;
+}
+.course-history-summary {
+    color: #555;
+}
+.course-history-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+}
+.course-history-list > * {
+    padding: 2px 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background: #fff;
+    color: #555;
+    font-size: 12px;
+    font-family: inherit;
+    line-height: 1.5;
+}
+.course-history-list > .same-teacher {
+    background: #fff3bf;
+    color: #333;
+}
+.course-history-list > button {
+    border-color: #658487;
+    color: #3d32a0;
+    cursor: pointer;
+}
+.course-history-list > button:hover {
+    border-color: #3d32a0;
+}
+.course-history-list > button.current {
+    box-shadow: 0 0 0 1px #3d32a0;
+    border-color: #3d32a0;
+}
+.course-history-list > button:disabled {
+    cursor: wait;
+}
+
+/* --- 搜尋大綱內容 Modal（外框與控制列沿用成績視窗的樣式） --- */
+.syllabus-search-modal .modal-header h2 {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.syllabus-search-results {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.syllabus-search-results li {
+    padding: 8px 0;
+    border-top: 1px solid #eee;
+    font-size: 14px;
+}
+.syllabus-search-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+}
+.syllabus-search-title .code {
+    color: #666;
+    font-size: 13px;
+}
+.syllabus-search-title .actions {
+    display: flex;
+    gap: 5px;
+    margin-left: auto;
+}
+.syllabus-search-title .syllabus-ai-action {
+    padding: 2px 8px;
+    font-size: 12px;
+}
+.syllabus-search-results p {
+    margin: 4px 0 0;
+    color: #555;
+    font-size: 13px;
+    line-height: 1.5;
+    word-break: break-word;
+}
+.syllabus-search-results mark {
+    background: #fff3bf;
+    color: inherit;
+    font-weight: bold;
+}
+
+/* --- 依時段找課 Modal --- */
+/* 上方 frame 預設只有 350px 高，時間格和結果並排、各自捲動，兩邊才能同時看到 */
+#nthu-helper-modal-content.time-finder-modal {
+    width: 94%;
+    max-width: 1300px;
+    height: calc(100vh - 40px);
+    max-height: 700px;
+}
+.time-finder-modal .modal-header {
+    gap: 10px;
+    padding: 6px 25px 6px 15px;
+}
+.time-finder-modal .modal-header h2 {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.time-finder-summary {
+    margin-right: auto;
+    color: #555;
+    font-size: small;
+}
+.time-finder-modal .syllabus-ai-action {
+    padding: 2px 8px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+.time-finder-body {
+    flex: 1;
+    min-height: 0; /* 讓右側清單自己捲動，不把視窗撐高 */
+    display: flex;
+}
+.time-finder-grid {
+    flex: none;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 52px repeat(7, 28px);
+    grid-template-rows: 16px repeat(14, minmax(13px, 1fr));
+    gap: 2px;
+    max-height: 440px;
+    padding: 6px 8px;
+    font-size: 12px;
+    line-height: 14px;
+}
+.time-finder-grid .time-slot {
+    height: auto;
+}
+.time-finder-grid .time-label {
+    align-self: center;
+    font-weight: normal;
+    font-size: 11px;
+    line-height: 13px;
+    text-align: right;
+    padding-right: 4px;
+}
+.time-finder-grid .time-label,
+.time-finder-grid .time-header [data-day] {
+    cursor: pointer;
+    user-select: none;
+}
+.time-finder-grid .time-label:hover,
+.time-finder-grid .time-header [data-day]:hover {
+    background: #e8f0fe;
+    color: #3d32a0;
+}
+.time-finder-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid #eee;
+}
+.time-finder-main .grade-stats-controls {
+    padding: 6px 12px;
+}
+/* 開課單位：跟頁面上方的系所選單同一個元件，只是窄一點 */
+.time-finder-main .nthu-helper-custom-select-wrapper {
+    width: 230px;
+    margin: 0;
+}
+.time-finder-main .nthu-helper-select-trigger {
+    padding-right: 26px; /* 名稱太長時不要壓到箭頭 */
+}
+.time-finder-main .nthu-helper-select-options {
+    max-height: min(250px, calc(100vh - 165px)); /* 矮的 frame 裡也要整個看得到 */
+}
+.time-finder-results {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 12px 8px;
+}
+/* 一列盡量只佔一行，350px 高的 frame 才看得到夠多門課 */
+.time-finder-results table {
+    font-size: 13px;
+    line-height: 18px;
+}
+.time-finder-results td,
+.time-finder-results th {
+    padding: 3px 6px;
+}
+.time-finder-results thead th {
+    white-space: nowrap;
+}
+.time-finder-results .nthu-helper-flags {
+    display: inline;
+    margin-left: 4px;
+}
+.time-finder-results .time {
+    white-space: nowrap;
+    color: #777;
+}
+.time-finder-results .time b {
+    color: #1f6fa8;
+}
+.time-finder-results .code {
+    color: #666;
+    font-size: 12px;
+}
+.time-finder-results .actions {
+    white-space: nowrap;
+    text-align: right;
+}
+.time-finder-results .time-finder-section th {
+    position: static; /* 只有欄位標題要黏住 */
+    text-align: left;
+    background: #fff;
+    color: #3d32a0;
+}
+.time-finder-results .grade-stats-hint {
+    margin: 8px 0 0;
+}
+.time-finder-more {
+    display: block;
+    margin: 8px auto;
+}
+.time-finder-results .nthu-helper-flags .clash {
+    border-color: #d9a0a0;
+    background: #ffe9e9;
+    color: #a12222;
+}
+.time-finder-results .nthu-helper-flags .taken {
+    border-color: #7fb58a;
+    background: #e8f6ea;
+    color: #22622f;
+}
+
+/* --- 課程表格上的註記 --- */
+/* 用行內元素排，對齊方式才會跟著課名走（加選系統置中、預排系統靠左） */
+.nthu-helper-flags {
+    margin-top: 3px;
+}
+.nthu-helper-flags span {
+    display: inline-block;
+    margin-right: 4px;
+    padding: 0 5px;
+    border: 1px solid #c9a35a;
+    border-radius: 3px;
+    background: #fff8e6;
+    color: #7a5200;
+    font-size: 11px;
+    line-height: 16px;
+}
+.nthu-helper-flags .stopped {
+    border-color: #c82333;
+    background: #c82333;
+    color: #fff;
+}
+/* 擋修條件：表格底色是米白色，黃字直接寫上去看不清楚，所以墊深色底 */
+.nthu-helper-prereq {
+    margin-bottom: 3px;
+    padding: 2px 5px;
+    border-radius: 3px;
+    background: #4a4a4a;
+    color: #ffd83d;
+    font: bold 12px/1.45 "Microsoft JhengHei", sans-serif;
+    text-align: left;
+}
+.nthu-helper-located > td {
+    background-color: #fff3bf !important; /* 蓋過頁面寫在列上的底色 */
 }
 
 /* --- 偏好設定 Modal 樣式 --- */

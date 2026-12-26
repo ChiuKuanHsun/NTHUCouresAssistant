@@ -18,8 +18,13 @@ const NthuCourseHelperUI = {
         container.innerHTML = `
             <div class="nthu-helper-header">
                 <h2>NTHU COURSE ASSISTANT</h2>
-                <button id="nthu-helper-toggle-btn" type="button" style="margin-right: auto;">展開</button>
+                <button id="nthu-helper-toggle-btn" type="button">展開</button>
+                <div class="nthu-helper-filter-status">
+                    <span id="nthu-helper-visible-count" role="status"></span>
+                    <button id="nthu-helper-clear-filters-btn" type="button" hidden>清除篩選</button>
+                </div>
                 <div class="nthu-helper-header-actions">
+                    <button id="nthu-helper-search-syllabus-btn" type="button" class="btn">搜尋大綱內容</button>
                     <button id="nthu-helper-open-prefs-btn" type="button" class="btn">偏好設定</button>
                     <button id="nthu-helper-open-temp-list-btn" type="button" class="btn">開啟暫存課程清單</button>
                     <button id="nthu-helper-save-schedule-btn" type="button" class="btn">儲存課表至擴充功能</button>
@@ -218,9 +223,19 @@ const NthuCourseHelperUI = {
             <ul class="secondary-menu" style="display: none;"></ul>
         `;
         
-        menu.style.left = `${x}px`;
-        menu.style.top = `${y}px`;
         document.body.appendChild(menu);
+
+        // 上方 frame 通常只有幾百 px 高，點靠近底部的課時選單會被切掉，
+        // 所以依實際尺寸把位置推回可視範圍。切換到第二層選單後尺寸會變，要重算一次。
+        const placeMenu = () => {
+            const margin = 8;
+            const scrollbar = 16; // innerWidth 含捲軸寬度，右側要多讓一點
+            const maxLeft = window.innerWidth - menu.offsetWidth - margin - scrollbar;
+            const maxTop = window.innerHeight - menu.offsetHeight - margin;
+            menu.style.left = `${Math.max(margin, Math.min(x, maxLeft))}px`;
+            menu.style.top = `${Math.max(margin, Math.min(y, maxTop))}px`;
+        };
+        placeMenu();
 
         // ---【核心修改】使用單一事件監聽器處理所有點擊 ---
         menu.addEventListener('click', (event) => {
@@ -301,6 +316,7 @@ const NthuCourseHelperUI = {
                 primaryMenu.style.display = 'none';
                 secondaryMenu.innerHTML = secondaryMenuHTML;
                 secondaryMenu.style.display = 'block';
+                placeMenu();
             }
             
             // --- 情況二：點擊了返回按鈕 ---
@@ -312,6 +328,7 @@ const NthuCourseHelperUI = {
                 secondaryMenu.style.display = 'none';
                 primaryMenu.style.display = 'block';
                 menuTitle.textContent = '選擇查詢平台';
+                placeMenu();
             }
 
             // --- 情況三：點擊了最終的查詢連結 ---
@@ -343,20 +360,84 @@ const NthuCourseHelperUI = {
         return button;
     },
 
-    // 更新時間格上的已選課程高亮
-    updateTimeGridHighlights(enrolledCourses) {
+    /**
+     * 更新標題列的課程數。面板收合時也看得到，才不會以為被篩掉的課不存在。
+     * @param {{ visible: number, total: number }} counts - filterAll 的回傳值
+     */
+    updateVisibleCount({ visible, total }) {
+        const hasHidden = visible < total;
+        const label = document.getElementById('nthu-helper-visible-count');
+        label.textContent = hasHidden ? `顯示 ${visible}／${total} 門` : `共 ${total} 門`;
+        label.classList.toggle('has-hidden', hasHidden);
+        document.getElementById('nthu-helper-clear-filters-btn').hidden = !hasHidden;
+    },
+
+    /**
+     * 把開放資料的註記畫到課程那一列：課名下方標出停開、不可加簽，
+     * 「限制」欄最上面用黃字寫出擋修條件。頁面原本看不到條件：
+     * 加選系統只在「擋修」欄寫一個 #，預排系統要點「擋修」連結另開視窗。
+     * 先用快取、再用新資料時會各跑一次，所以每次都先清掉上一次畫的。
+     * @param {Object} course - parseCourseRow 的結果
+     * @param {Object} [flag] - NthuOpenData 的註記，沒有註記的課是 undefined
+     */
+    renderCourseFlags(course, flag = {}) {
+        const row = course.element;
+        row.querySelectorAll('.nthu-helper-flags, .nthu-helper-prereq').forEach(element => element.remove());
+
+        const labels = [];
+        // 預排系統已經在課名後面用紅字寫了停開，不重複標
+        if (flag.stopped && !row.cells[2].textContent.includes('停開')) labels.push('<span class="stopped">停開</span>');
+        if (flag.noExtra) labels.push('<span>不可加簽</span>');
+        if (labels.length) {
+            const container = document.createElement('div');
+            container.className = 'nthu-helper-flags';
+            container.innerHTML = labels.join('');
+            row.cells[2].appendChild(container);
+        }
+
+        if (flag.prereq) {
+            const prereq = document.createElement('div');
+            prereq.className = 'nthu-helper-prereq';
+            prereq.textContent = flag.prereq;
+            course.restrictionsCell.prepend(prereq);
+        }
+    },
+
+    /**
+     * 捲到某一門課並標出底色。被篩選條件藏起來的也先顯示出來，
+     * 等使用者再動篩選條件時，才照原本的條件重新判斷。
+     * 直接跳過去、不用平滑捲動：通識頁兩百多列要捲一秒以上，底色都快消失了才到。
+     */
+    locateCourse(course) {
+        const row = course.element;
+        course.pinned = true;
+        row.style.display = '';
+        const rect = row.getBoundingClientRect();
+        window.scrollBy(0, rect.top - (window.innerHeight - rect.height) / 2);
+        row.classList.add('nthu-helper-located');
+        setTimeout(() => row.classList.remove('nthu-helper-located'), 2500);
+    },
+
+    /**
+     * 更新時間格上的已選課程高亮
+     * @param {Array<Object>} enrolledCourses
+     * @param {HTMLElement} grid - 篩選面板與「依時段找課」各有一個時間格，要指定是哪一個
+     */
+    updateTimeGridHighlights(enrolledCourses, grid) {
         // 先清除所有舊的標記
-        document.querySelectorAll('.time-slot').forEach(slot => {
+        grid.querySelectorAll('.time-slot').forEach(slot => {
             slot.classList.remove('enrolled-slot-normal', 'enrolled-slot-ge');
+            slot.title = '';
         });
 
         // 遍歷已選課程並標記
         enrolledCourses.forEach(course => {
             const isGeCourse = course.id.includes('GE') || course.isGe;
             course.time.forEach(timeSlot => {
-                const slotElement = document.querySelector(`.time-slot[data-day="${timeSlot.day}"][data-slot="${timeSlot.slot}"]`);
+                const slotElement = grid.querySelector(`.time-slot[data-day="${timeSlot.day}"][data-slot="${timeSlot.slot}"]`);
                 if (slotElement) {
                     slotElement.classList.add(isGeCourse ? 'enrolled-slot-ge' : 'enrolled-slot-normal');
+                    slotElement.title = course.name;
                 }
             });
         });
@@ -413,13 +494,15 @@ const NthuCourseHelperUI = {
      * @param {Array<Object>} savedCourses - 已儲存的課程陣列
      */
     injectBookmarkButtons(table, savedCourses) {
-        const savedCourseIds = new Set(savedCourses.map(c => c.id));
+        // 一律正規化後再比：頁面原始碼的科號可能有兩個空格（"11520CS  241001"），
+        // 而暫存的科號取自 innerText，連續空格已被合併成一個，直接比對會對不上
+        const savedCourseIds = new Set(savedCourses.map(c => NthuCourseParser.normalizeCourseId(c.id)));
         const rows = table.querySelectorAll('tbody tr');
-        
+
         rows.forEach((row, index) => {
             const courseIdCell = row.cells[1];
             if (!courseIdCell) return;
-            const courseId = courseIdCell.textContent.trim();
+            const courseId = NthuCourseParser.normalizeCourseId(courseIdCell.textContent);
 
             if (row.cells.length > 1 && (row.querySelector('input[type="button"]') || row.querySelector('input[type="text"]'))) {
                 const firstCell = row.cells[0];
@@ -451,6 +534,17 @@ const NthuCourseHelperUI = {
         `;
         return button;
     },
+
+    // 建立浮動的「依時段找課」按鈕
+    createTimeFinderButton() {
+        const button = document.createElement('button');
+        button.id = 'nthu-helper-time-finder-btn';
+        button.type = 'button';
+        button.title = '依時段找課：查全校在某個時段有哪些課';
+        button.innerHTML = NthuIcons.svg('clock', 24);
+        return button;
+    },
+
     /**
      * 關鍵字是否含中文（或其他 CJK 字元）。
      * 中文沒有詞界，只能用子字串比對；英文若也用子字串，
@@ -495,7 +589,9 @@ const NthuCourseHelperUI = {
 
     /**
      * 【新增】讓下拉式選單具有搜尋功能
-     * @param {HTMLSelectElement} selectElement - 目標 select 元素
+     * @param {HTMLSelectElement} selectElement - 目標 select 元素。
+     *        代碼跟 value 不同時，選項可以用 data-code 指定搜尋用的代碼
+     * @returns {Function} 用程式改過選項之後要呼叫，讓畫面跟上
      */
     makeSelectSearchable(selectElement) {
         if (!selectElement || selectElement.dataset.enhanced === "true") return;
@@ -535,7 +631,7 @@ const NthuCourseHelperUI = {
             Array.from(selectElement.options).forEach((opt, index) => {
                 let rank = 0;
                 for (const term of terms) {
-                    const termRank = this._rankOption(term, opt.value, opt.text);
+                    const termRank = this._rankOption(term, opt.dataset.code || opt.value, opt.text);
                     if (termRank === -1) return;          // 任一關鍵字不符就淘汰
                     rank = Math.max(rank, termRank);      // 以最弱的一項代表整體相關度
                 }
@@ -574,10 +670,10 @@ const NthuCourseHelperUI = {
 
                 optionDiv.addEventListener('click', () => {
                     selectElement.selectedIndex = index;
-                    const event = new Event('change', { bubbles: true });
-                    selectElement.dispatchEvent(event);
                     trigger.textContent = text;
                     dropdown.classList.remove('show');
+                    const event = new Event('change', { bubbles: true });
+                    selectElement.dispatchEvent(event);
                 });
 
                 optionsList.appendChild(optionDiv);
@@ -626,6 +722,7 @@ const NthuCourseHelperUI = {
 
         // 【新增】鍵盤導航事件 (綁定在 input 上，因為焦點在那裡)
         searchInput.addEventListener('keydown', (e) => {
+            if (e.isComposing) return; // 注音選字時的 Enter、方向鍵是給輸入法用的
             const visibleOptions = Array.from(optionsList.querySelectorAll('.nthu-helper-custom-option'));
             if (visibleOptions.length === 0) return;
 
@@ -677,9 +774,12 @@ const NthuCourseHelperUI = {
             e.stopPropagation();
         });
 
-        document.addEventListener('click', () => {
+        const closeOnOutsideClick = () => {
             dropdown.classList.remove('show');
-        });
+            // 視窗裡的選單會隨視窗移除，監聽器也要跟著拆掉
+            if (!dropdown.isConnected) document.removeEventListener('click', closeOnOutsideClick);
+        };
+        document.addEventListener('click', closeOnOutsideClick);
 
         dropdown.appendChild(searchInput);
         dropdown.appendChild(optionsList);
@@ -689,5 +789,11 @@ const NthuCourseHelperUI = {
         if (selectElement.parentNode) {
             selectElement.parentNode.insertBefore(wrapper, selectElement);
         }
+
+        return () => {
+            trigger.textContent = selectElement.options[selectElement.selectedIndex]?.text || '請選擇...';
+            // 清單上記的是選項的位置，正開著的話要重列，否則會選到別項
+            if (dropdown.classList.contains('show')) generateOptions(searchInput.value);
+        };
     },
 };

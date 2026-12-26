@@ -37,10 +37,13 @@
         "scripts/prefs.js",
         "scripts/modal.js",
         "scripts/parser.js",
+        "scripts/openData.js",
         "scripts/gradeStats.js",
         "scripts/syllabusAI.js",
         "scripts/filter.js",
+        "scripts/filterState.js",
         "scripts/ui.js",
+        "scripts/timeFinder.js",
         "scripts/content.js",
         "scripts/refineClick.js"
       ],

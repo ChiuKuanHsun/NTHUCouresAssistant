@@ -36,6 +36,9 @@ const colorPalettes = {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+    // 版本號以 manifest 為準，改版時不必再回來改這裡
+    document.getElementById('app-version').textContent = `版本 ${chrome.runtime.getManifest().version}`;
+
     // --- 頁面元素 ---
     const wrapper = document.querySelector('.popup-wrapper');
     const schedulePage = document.getElementById('schedule-page');

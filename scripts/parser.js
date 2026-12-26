@@ -104,7 +104,8 @@ const NthuCourseParser = {
 
         return {
             id: row.cells[columnIndexes.id].innerText.trim(),
-            name: courseTitleCellText.split('\n')[0].trim(),
+            // 停開的課會在課名後面緊接紅字「停開」，留著會讓成績、評價查詢都找不到
+            name: courseTitleCellText.split('\n')[0].trim().replace(/停開$/, ''),
             nameEn: courseTitleCellText.split('\n')[1]?.trim() || '',
             credit: row.cells[columnIndexes.credit].innerText.trim(),
             time: this.parseTimeCode(row.cells[columnIndexes.time].innerText.trim()), 
@@ -117,7 +118,8 @@ const NthuCourseParser = {
             addActionArgs: addActionArgs,
             syllabusActionArgs: syllabusActionArgs,
             isGeInput: !!geInput, // 標記這是否為一個需要填志願序的通識課
-            element: row
+            element: row,
+            restrictionsCell: row.cells[columnIndexes.restrictions]
         };
     },
 
@@ -167,8 +169,10 @@ const NthuCourseParser = {
      *        預排系統 (JH761005) 的課名欄只有中文課名，不像加選系統 (JH713005)
      *        會附上「核心通識」「GE course」類別標籤，光看文字永遠判不出是通識，
      *        所以額外拿待選表的科號來比對。
+     * @param {Set<string>} xClassCourseIds - 已知為 X-Class 的科號（已正規化）。
+     *        預排系統沒有「備註」欄，只能靠這份清單判斷。
      */
-    parseEnrolledCourses(mainFrameDoc, geCourseIds) {
+    parseEnrolledCourses(mainFrameDoc, geCourseIds, xClassCourseIds) {
         const enrolledTable = mainFrameDoc.getElementById('T1');
         if (!enrolledTable) return [];
 
@@ -188,13 +192,6 @@ const NthuCourseParser = {
         if (columnIndexes.name === undefined) columnIndexes.name = 2;
         if (columnIndexes.time === undefined) columnIndexes.time = 4;
 
-        // 沒有備註欄就無法判斷 X-Class。這個函數每次篩選都會跑，
-        // 警告只在第一次印，否則打字時會灌爆 console
-        if (columnIndexes.note === undefined && !this._warnedNoNoteColumn) {
-            this._warnedNoNoteColumn = true;
-            console.warn('在已選課程列表中找不到「備註」欄（預排系統本來就沒有），X-Class 衝堂判斷將不生效。');
-        }
-
         const minCells = Math.max(columnIndexes.id, columnIndexes.name, columnIndexes.time);
         const enrolledCourses = [];
         const rows = enrolledTable.querySelectorAll('tbody tr');
@@ -210,11 +207,10 @@ const NthuCourseParser = {
                                    courseTitleCellText.includes('通識') ||
                                    (!!geCourseIds && geCourseIds.has(this.normalizeCourseId(courseId)));
 
-                let isXClass = false;
-                if (columnIndexes.note !== undefined && row.cells[columnIndexes.note]) {
-                    const noteText = row.cells[columnIndexes.note].innerText;
-                    isXClass = noteText.toUpperCase().includes('X-CLASS');
-                }
+                // 先看備註欄（加選系統有），再比對開放資料的 X-Class 科號
+                const noteCell = columnIndexes.note === undefined ? null : row.cells[columnIndexes.note];
+                const isXClass = (!!noteCell && noteCell.innerText.toUpperCase().includes('X-CLASS')) ||
+                                 (!!xClassCourseIds && xClassCourseIds.has(this.normalizeCourseId(courseId)));
 
                 enrolledCourses.push({
                     id: courseId,

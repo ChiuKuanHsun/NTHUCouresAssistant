@@ -164,6 +164,48 @@ async function primeGeCourseIds(geCourseIds, term, onUpdated) {
     finish();
 }
 
+/**
+ * 請背景程式讀取課務組課程查詢平台的資料（見 courseArchive.js）。
+ * @param {'COURSE_HISTORY'|'COURSE_TIMES'|'SYLLABUS_SEARCH'} type
+ */
+async function askCourseArchive(type, payload) {
+    let response;
+    try {
+        response = await chrome.runtime.sendMessage({ type, payload });
+    } catch (error) {
+        // 擴充功能剛更新／重新載入時，舊的內容腳本會連不上 background
+        response = null;
+    }
+    if (!response) throw new Error('擴充功能背景程式沒有回應，請重新整理頁面後再試。');
+    if (!response.ok) throw new Error(response.error);
+    return response.result;
+}
+
+/**
+ * 取消課程表格上的書籤勾選。
+ * 不能用「目前第幾列」去推書籤的 id：點欄位標題排序後 <tr> 會搬動，
+ * 位置跟注入時的索引就對不上了，所以直接從書籤往上找它所在的那一列。
+ * @param {string|null} courseId - 科號；null 表示全部取消
+ */
+function uncheckBookmarks(courseId) {
+    const target = courseId === null ? null : NthuCourseParser.normalizeCourseId(courseId);
+    document.querySelectorAll('#T1 tbody .bookmark input[type="checkbox"]').forEach(checkbox => {
+        if (target !== null) {
+            const idCell = checkbox.closest('tr').cells[1];
+            if (!idCell || NthuCourseParser.normalizeCourseId(idCell.textContent) !== target) return;
+        }
+        checkbox.checked = false;
+    });
+}
+
+/**
+ * 下方「已選／已預排課表」的 frame 視窗。單獨開啟課程表格頁時沒有這個 frame，回傳 null。
+ */
+function getEnrolledFrame() {
+    const mainFrame = window.parent.frames['mainFrame'];
+    return mainFrame && mainFrame.document ? mainFrame : null;
+}
+
 function openSavedCoursesModal(buttonRect) {
    const handleRemoveCourse = (courseIdToRemove) => {
         // 移除所有課程
@@ -171,16 +213,7 @@ function openSavedCoursesModal(buttonRect) {
             savedCourses = [];
             persistSavedCourses(() => {
                 updateSavedListButton();
-                const courseTable = document.getElementById('T1');
-                if (courseTable) {
-                    const rows = courseTable.querySelectorAll('tbody tr');
-                    rows.forEach((row, index) => {
-                        const bookmarkCheckbox = row.querySelector(`#nthu-helper-bookmark-${index}`);
-                        if (bookmarkCheckbox) {
-                            bookmarkCheckbox.checked = false;
-                        }
-                    });
-                }
+                uncheckBookmarks(null);
                 // 直接關閉 modal
                 NthuCourseModal.close();
             });
@@ -198,20 +231,7 @@ function openSavedCoursesModal(buttonRect) {
         persistSavedCourses(() => {
             // 更新浮動按鈕
             updateSavedListButton();
-            
-            // --- 【核心 Bug 修正】---
-            // 在主頁面上找到對應的書籤並手動取消勾選
-            const courseTable = document.getElementById('T1');
-            if (courseTable) {
-                 const rows = courseTable.querySelectorAll('tbody tr');
-                 rows.forEach((row, rowIndex) => {
-                    const idCell = row.cells[1];
-                    if (idCell && idCell.innerText.trim() === courseToRemove.id) {
-                        const bookmarkCheckbox = row.querySelector(`#nthu-helper-bookmark-${rowIndex}`);
-                        if (bookmarkCheckbox) bookmarkCheckbox.checked = false;
-                    }
-                 });
-            }
+            uncheckBookmarks(courseToRemove.id);
 
             // --- 【新增】直接操作 DOM 移除 modal 中的對應行，而不是重新打開 ---
             const modalBody = document.querySelector('.saved-courses-modal .modal-body tbody');
@@ -493,7 +513,20 @@ function openGradeStatsModal(course, originRect) {
         loading: true,
         error: null,
         result: null,
-        matched: new Set()
+        matched: new Set(),
+        history: { status: 'loading', semesters: [] }
+    };
+
+    // 歷年開課紀錄跟成績是兩個來源，各查各的：其中一邊失敗不影響另一邊
+    const loadHistory = async () => {
+        try {
+            const groups = await askCourseArchive('COURSE_HISTORY', { courseId: course.id });
+            state.history = { status: 'done', semesters: NthuGradeStats.groupHistory(groups, course) };
+        } catch (error) {
+            console.error('讀取歷年開課紀錄失敗：', error);
+            state.history = { status: 'error', semesters: [], error: error.message };
+        }
+        if (session === gradeStatsSession) NthuCourseModal.renderCourseHistory(state);
     };
 
     const runQuery = async () => {
@@ -526,6 +559,47 @@ function openGradeStatsModal(course, originRect) {
     }, originRect);
 
     runQuery();
+    loadHistory();
+}
+
+/**
+ * 開啟「搜尋大綱內容」視窗。比對在背景程式裡進行，關鍵字不會送到任何伺服器。
+ * @param {Object} options
+ * @param {string} options.term - 學期代碼；空字串表示用平台上最新的學期
+ * @param {Array<Object|null>} options.courses - 目前表格裡的課程
+ * @param {DOMRect} options.originRect - 觸發按鈕的位置，用於展開動畫的原點
+ */
+function openSyllabusSearchModal({ term, courses, originRect }) {
+    const onPage = new Map(
+        courses.filter(Boolean).map(course => [NthuCourseParser.normalizeCourseId(course.id), course])
+    );
+    const state = { status: 'idle', error: null, result: null, keyword: '', onPage };
+
+    NthuCourseModal.showSyllabusSearchModal(state, {
+        // 查詢期間搜尋鈕會鎖住，所以不會有兩次查詢同時進行；
+        // 視窗若已關閉，renderSyllabusSearchBody 找不到容器會自己略過
+        onSearch: async ({ keyword, onlyThisPage }) => {
+            Object.assign(state, { status: 'loading', keyword });
+            NthuCourseModal.renderSyllabusSearchBody(state);
+            try {
+                state.result = await askCourseArchive('SYLLABUS_SEARCH', {
+                    term,
+                    keyword,
+                    courseIds: onlyThisPage ? [...onPage.keys()] : undefined
+                });
+                state.status = 'done';
+            } catch (error) {
+                state.error = error.message;
+                state.status = 'error';
+            }
+            NthuCourseModal.renderSyllabusSearchBody(state);
+        },
+        onOpenSyllabus: (code) => executeInPageContext('syllabus', [code]),
+        onLocate: (code) => {
+            NthuCourseModal.close();
+            NthuCourseHelperUI.locateCourse(onPage.get(NthuCourseParser.normalizeCourseId(code)));
+        }
+    }, originRect);
 }
 
 function executeInPageContext(functionName, argsArray) {
@@ -598,6 +672,8 @@ async function main() {
 
     const savedListButton = NthuCourseHelperUI.createSavedListButton();
     document.body.appendChild(savedListButton);
+    document.body.appendChild(NthuCourseHelperUI.createTimeFinderButton());
+    document.body.classList.add('nthu-helper-has-floating');
     updateSavedListButton();
     // 5. 設定事件監聽器（並套用偏好設定的預設值）
     setupEventListeners(courses, courseTable, backToTopButton, prefs);
@@ -641,6 +717,9 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
     const saveBtn = document.getElementById('nthu-helper-save-schedule-btn');
     const openTempListBtn = document.getElementById('nthu-helper-open-temp-list-btn');
     const openPrefsBtn = document.getElementById('nthu-helper-open-prefs-btn');
+    const searchSyllabusBtn = document.getElementById('nthu-helper-search-syllabus-btn');
+    const clearFiltersBtn = document.getElementById('nthu-helper-clear-filters-btn');
+    const timeFinderBtn = document.getElementById('nthu-helper-time-finder-btn');
 
     // 抽成具名函數，讓「預設自動更新即時人數」能直接重用同一段流程
     const refreshLiveCounts = async () => {
@@ -649,35 +728,28 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
             refreshBtn.disabled = true;
         }
 
-        // 顯示所有課程的 loading spinner
-        document.querySelectorAll('.live-count-cell').forEach(cell => {
-            cell.innerHTML = `<div class="spinner"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>`;
+        // 顯示所有課程的 loading spinner。通識頁有兩百多列，每列只放一個元素
+        const cells = document.querySelectorAll('.live-count-cell');
+        cells.forEach(cell => {
+            cell.innerHTML = '<div class="live-count-spinner"></div>';
         });
 
         // 取得目前頁面的系所代碼
         const deptSelect = document.querySelector('select[name="new_dept"]');
         const departmentId = deptSelect.value.trim();
 
+        let countsMap = new Map();
         try {
-            const countsMap = await NthuCourseParser.fetchAndParseCounts(departmentId);
-
-            // 更新頁面上的數字
-            countsMap.forEach((data, courseId) => {
-                const cell = document.getElementById(`count-${courseId}`);
-                if (cell) {
-                    cell.innerHTML = `${data.enrolled} / ${data.waiting}`;
-                }
-            });
+            countsMap = await NthuCourseParser.fetchAndParseCounts(departmentId);
         } catch (error) {
             // 自動觸發時沒人盯著畫面，失敗不能把 spinner 留在原地轉不停
             console.error('更新即時人數失敗：', error);
         }
 
-        // 將沒有抓到資料的欄位恢復預設
-        document.querySelectorAll('.live-count-cell').forEach(cell => {
-            if (cell.innerHTML.includes('spinner')) {
-                cell.innerHTML = 'N/A';
-            }
+        // 沒有抓到資料的欄位顯示 N/A
+        cells.forEach(cell => {
+            const data = countsMap.get(cell.id.replace('count-', ''));
+            cell.textContent = data ? `${data.enrolled} / ${data.waiting}` : 'N/A';
         });
 
         if (refreshBtn) {
@@ -691,36 +763,83 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
     }
     // 所有通識課的科號。預排系統的已預排課表沒有類別標籤，只能靠科號比對。
     // 先用當前待選表能看到的（停在通識系所時就已經完整），稍後再由
-    // primeGeCourseIds() 補上完整總表，讓其他系所的頁面也判得出來。
+    // 校方開放資料補上全校的，讓其他系所的頁面也判得出來。
     const geCourseIds = new Set(
         courses
             .filter(course => course && course.isGe)
             .map(course => NthuCourseParser.normalizeCourseId(course.id))
     );
+    // X-Class 同理：預排系統的課表沒有「備註」欄，要靠開放資料才知道
+    const xClassCourseIds = new Set();
+
+    // 讀取下方 frame 的已選／已預排課程；讀不到就當作沒有
+    const readEnrolledCourses = () => {
+        const enrolledFrame = getEnrolledFrame();
+        return enrolledFrame
+            ? NthuCourseParser.parseEnrolledCourses(enrolledFrame.document, geCourseIds, xClassCourseIds)
+            : [];
+    };
 
     // 統一的篩選觸發函數
     const runFilter = () => {
-        const mainFrame = window.parent.frames['mainFrame'];
-        let enrolledSchedule = [];
-        if (mainFrame && mainFrame.document) {
-            enrolledSchedule = NthuCourseParser.parseEnrolledCourses(mainFrame.document, geCourseIds);
-        } else {
-            console.error("找不到 mainFrame，無法讀取已選課程進行衝堂判斷。");
-        }
-        NthuCourseFilter.filterAll(table, courses, enrolledSchedule);
+        const counts = NthuCourseFilter.filterAll(table, courses, readEnrolledCourses());
+        NthuCourseHelperUI.updateVisibleCount(counts);
     };
 
-    // --- 主要篩選器的事件 --- 
-    saveBtn.addEventListener('click', () => {
-        const mainFrame = window.parent.frames['mainFrame'];
-        // 帶上通識科號，存進去的 isGe 才是對的 —— popup 的課表配色靠這個欄位
-        const enrolledCourses = NthuCourseParser.parseEnrolledCourses(mainFrame.document, geCourseIds);
-        chrome.storage.sync.set({ 'savedSchedule': enrolledCourses }, () => {
-            alert('課表已成功儲存！');
-            saveBtn.textContent = '課表已儲存';
-            saveBtn.disabled = true;
-        });
+    // 使用者動了篩選條件，先前指定要看的課（見 locateCourse）就恢復成照條件判斷
+    const unpinCourses = () => courses.forEach(course => { if (course) course.pinned = false; });
+
+    // 使用者動了篩選條件：先記住，換系所後才能還原，再重新篩選
+    const onFilterChange = () => {
+        NthuFilterState.capture();
+        unpinCourses();
+        runFilter();
+    };
+
+    // 時間格收合時不必重畫，展開時會重新計算一次
+    const refreshTimeGridHighlights = () => {
+        if (timeGridContainer && !timeGridContainer.classList.contains('collapsed')) {
+            NthuCourseHelperUI.updateTimeGridHighlights(readEnrolledCourses(), timeGrid);
+        }
+    };
+
+    // --- 主要篩選器的事件 ---
+    const saveBtnLabel = saveBtn.textContent;
+    saveBtn.addEventListener('click', async () => {
+        if (!getEnrolledFrame()) {
+            alert('讀不到已選課表，請重新整理頁面後再試。');
+            return;
+        }
+        try {
+            // 帶上通識科號，存進去的 isGe 才是對的 —— popup 的課表配色靠這個欄位
+            await chrome.storage.sync.set({ 'savedSchedule': readEnrolledCourses() });
+        } catch (error) {
+            console.error('課表儲存失敗：', error);
+            alert('課表儲存失敗：' + error.message);
+            return;
+        }
+        // 按鈕不鎖住，之後加退選完可以再存一次；課表有變動時文字會換回來
+        saveBtn.textContent = '課表已儲存';
+        alert('課表已成功儲存！');
     });
+
+    // 加退選只會重新載入下方 frame，這一頁不會跟著重載，
+    // 所以要自己監聽，衝堂篩選與時間格才會跟上最新的課表。
+    // 頁面剛開啟時若下方 frame 比較慢載完，也是靠這裡補跑一次。
+    const enrolledFrameElement = getEnrolledFrame()?.frameElement;
+    if (enrolledFrameElement) {
+        const onEnrolledFrameLoad = () => {
+            saveBtn.textContent = saveBtnLabel;
+            runFilter();
+            refreshTimeGridHighlights();
+            NthuTimeFinder.refresh();
+        };
+        enrolledFrameElement.addEventListener('load', onEnrolledFrameLoad);
+        // 監聽器掛在外層 frameset 上，這一頁換系所重載時要自己拆掉，否則會越積越多
+        window.addEventListener('pagehide', () => {
+            enrolledFrameElement.removeEventListener('load', onEnrolledFrameLoad);
+        });
+    }
     openTempListBtn.addEventListener('click', () => {
         openSavedCoursesModal();
     });
@@ -729,31 +848,45 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
             openPreferencesModal(openPrefsBtn.getBoundingClientRect());
         });
     }
+    const setPanelOpen = (open) => {
+        container.classList.toggle('collapsed', !open);
+        toggleBtn.textContent = open ? '收合' : '展開';
+    };
     toggleBtn.addEventListener('click', (event) => {
         event.preventDefault();
-        container.classList.toggle('collapsed');
-        toggleBtn.textContent = container.classList.contains('collapsed') ? '展開' : '收合';
+        const open = container.classList.contains('collapsed');
+        setPanelOpen(open);
+        NthuFilterState.update({ panelOpen: open });
     });
     // 文字輸入用 debounce：每次按鍵都跑 filterAll 會對數百列逐一改 display，
     // 等於每個鍵都重排整張表。延遲到使用者停止輸入後再跑一次。
+    // 條件本身則立刻記住，打完字馬上換系所也不會漏掉。
     let filterTimer = null;
     const debouncedFilter = () => {
+        NthuFilterState.capture();
+        unpinCourses();
         clearTimeout(filterTimer);
         filterTimer = setTimeout(runFilter, 150);
     };
     nameFilter.addEventListener('input', debouncedFilter);
     teacherFilter.addEventListener('input', debouncedFilter);
     courseNoFilter.addEventListener('input', debouncedFilter);
-    hideClashCheckbox.addEventListener('change', runFilter);
+    hideClashCheckbox.addEventListener('change', onFilterChange);
     if (allowGeClashCheckbox) {
-        allowGeClashCheckbox.addEventListener('change', runFilter);
+        allowGeClashCheckbox.addEventListener('change', onFilterChange);
     }
     if (allowXClassClashCheckbox) {
-        allowXClassClashCheckbox.addEventListener('change', runFilter);
+        allowXClassClashCheckbox.addEventListener('change', onFilterChange);
     }
     if (timeFilterModeOptions) {
-        timeFilterModeOptions.addEventListener('change', runFilter);
+        timeFilterModeOptions.addEventListener('change', onFilterChange);
     }
+    clearFiltersBtn.addEventListener('click', () => {
+        clearTimeout(filterTimer);
+        NthuFilterState.clear();
+        unpinCourses();
+        runFilter();
+    });
     
     // --- 校區篩選器的事件 ---
     const campusOptions = document.querySelector('.campus-options');
@@ -761,7 +894,7 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
     if (campusOptions) {
         campusOptions.addEventListener('change', (event) => {
             if (event.target.tagName === 'INPUT' && event.target.type === 'checkbox') {
-                runFilter();
+                onFilterChange();
             }
         });
     }
@@ -772,81 +905,120 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
     if (geCategoryOptions) {
         geCategoryOptions.addEventListener('change', (event) => {
             if (event.target.tagName === 'INPUT' && event.target.type === 'checkbox') {
-                runFilter();
+                onFilterChange();
             }
         });
     }
 
     // --- 時間篩選器的事件 ---
+    const setTimeGridOpen = (open) => {
+        timeGridContainer.classList.toggle('collapsed', !open);
+        timeGridToggleBtn.textContent = open ? '收合' : '展開';
+        refreshTimeGridHighlights();
+    };
     if (timeGridToggleBtn && timeGridContainer) {
         timeGridToggleBtn.addEventListener('click', (event) => {
             event.preventDefault();
-            const isCollapsed = timeGridContainer.classList.toggle('collapsed');
-            timeGridToggleBtn.textContent = isCollapsed ? '展開' : '收合';
-
-            if (!isCollapsed) {
-                const mainFrame = window.parent.frames['mainFrame'];
-                if (mainFrame && mainFrame.document) {
-                    const enrolledSchedule = NthuCourseParser.parseEnrolledCourses(mainFrame.document, geCourseIds);
-                    NthuCourseHelperUI.updateTimeGridHighlights(enrolledSchedule);
-                }
-            }
+            const open = timeGridContainer.classList.contains('collapsed');
+            setTimeGridOpen(open);
+            NthuFilterState.update({ timeGridOpen: open });
         });
     }
-    setupTimeGridDragSelection(timeGrid, runFilter);
+    setupTimeGridDragSelection(timeGrid, onFilterChange);
 
-    // --- 套用偏好設定的預設值 ---
+    // --- 還原換系所前的篩選條件，沒有的話套用偏好設定的預設值 ---
     // 放在所有監聽器綁定完之後，並且直接改狀態、手動跑一次 runFilter，
-    // 而不是靠 dispatchEvent 觸發，避免四個預設值各自觸發一次重跑整張表。
-    if (prefs) {
-        let needsInitialFilter = false;
+    // 而不是靠 dispatchEvent 觸發，避免每個條件各自觸發一次重跑整張表。
+    NthuFilterState.restore(prefs);
+    const { panelOpen, timeGridOpen } = NthuFilterState.load();
+    if (panelOpen) setPanelOpen(true);
+    if (timeGridOpen) setTimeGridOpen(true);
+    runFilter();
 
-        if (prefs.defaultHideClash && hideClashCheckbox) {
-            hideClashCheckbox.checked = true;
-            needsInitialFilter = true;
-        }
-        // 這項只在通識頁有勾選框，且要搭配「隱藏衝堂」才會改變篩選結果，
-        // 所以不用它自己去觸發一次 runFilter
-        if (prefs.defaultAllowGeClash && allowGeClashCheckbox) {
-            allowGeClashCheckbox.checked = true;
-        }
-        if (prefs.defaultAllowXClassClash && allowXClassClashCheckbox) {
-            allowXClassClashCheckbox.checked = true;
-            needsInitialFilter = true;
-        }
-        if (prefs.defaultExcludeNanda) {
-            const nandaCheckbox = document.querySelector('.campus-options input[value="nanda"]');
-            if (nandaCheckbox) {
-                nandaCheckbox.checked = false;
-                needsInitialFilter = true;
-            }
-        }
-        if (needsInitialFilter) {
-            runFilter();
-        }
-        if (prefs.defaultAutoRefreshCounts) {
-            refreshLiveCounts();
-        }
+    if (prefs && prefs.defaultAutoRefreshCounts) {
+        refreshLiveCounts();
     }
 
-    // --- 補齊通識科號總表 ---
-    // 不 await：那個查詢回應接近 1MB，不能擋住面板顯示。抓回來之後再重跑一次
+    // --- 補上校方開放資料的課程註記 ---
+    // 不 await：整份約 3.3MB，不能擋住面板顯示。抓回來之後再重跑一次
     // 篩選、重畫時間格顏色即可。
     // 學期代碼取自科號前 5 碼（例如 11510）。這個系所一門課都沒有時取不到，
     // 但仍要往下走 —— 快取本身還是能用，不該整個跳過。
     const sampleCourse = courses.find(course => course && course.id);
     const term = sampleCourse ? NthuCourseParser.normalizeCourseId(sampleCourse.id).slice(0, 5) : '';
-    primeGeCourseIds(geCourseIds, term, () => {
+    const applyCourseFlags = (flags) => {
+        Object.entries(flags).forEach(([id, flag]) => {
+            if (flag.ge) geCourseIds.add(id);
+            if (flag.xclass) xClassCourseIds.add(id);
+        });
+        courses.forEach(course => {
+            if (!course) return;
+            const flag = flags[NthuCourseParser.normalizeCourseId(course.id)];
+            if (flag && flag.xclass) course.isXClass = true;
+            NthuCourseHelperUI.renderCourseFlags(course, flag);
+        });
         runFilter();
-        // 時間格收合時不必重畫，展開時本來就會重新計算一次
-        if (timeGridContainer && !timeGridContainer.classList.contains('collapsed')) {
-            const mainFrame = window.parent.frames['mainFrame'];
-            if (mainFrame && mainFrame.document) {
-                NthuCourseHelperUI.updateTimeGridHighlights(
-                    NthuCourseParser.parseEnrolledCourses(mainFrame.document, geCourseIds)
-                );
-            }
+        refreshTimeGridHighlights();
+    };
+    const primeCourseFlags = async () => {
+        if (await NthuOpenData.prime(term, applyCourseFlags)) return;
+        // 開放資料抓不到、或還沒換到這個學期時，至少把通識科號補齊
+        await primeGeCourseIds(geCourseIds, term, () => {
+            runFilter();
+            refreshTimeGridHighlights();
+        });
+    };
+    primeCourseFlags();
+
+    // --- 依時段找課 ---
+    const deptSelect = document.querySelector('select[name="new_dept"]');
+    const findCourse = (id) => courses.find(course => course && NthuCourseParser.normalizeCourseId(course.id) === id);
+    // 查到的課多半不在目前的清單裡：先切到開課系所（整頁會重載），載入後再捲到那一列
+    const goToCourse = ({ id, dept }) => {
+        NthuCourseModal.close();
+        const course = findCourse(id);
+        if (course) {
+            NthuCourseHelperUI.locateCourse(course);
+            return;
         }
+        NthuFilterState.update({ locate: id });
+        // 選項的值帶尾隨空白（例如 "CS  "），要用原始值；頁面的 onchange 會自己送出查詢
+        deptSelect.value = [...deptSelect.options].find(option => option.value.trim() === dept).value;
+        deptSelect.dispatchEvent(new Event('change'));
+    };
+    timeFinderBtn.addEventListener('click', () => {
+        NthuTimeFinder.open({
+            term,
+            // 選項文字像「資工系(CS  )」，括號裡的代碼不用重複顯示
+            deptNames: new Map([...deptSelect.options].map(option =>
+                [option.value.trim(), option.textContent.replace(/\([A-Z]+\s*\)\s*$/, '').trim()])),
+            hideClash: hideClashCheckbox.checked,
+            readEnrolled: readEnrolledCourses,
+            readAllowedClash: () => ({
+                // 「允許通識衝堂」只有通識頁才有勾選框，其他系所用上次的設定
+                ge: allowGeClashCheckbox
+                    ? allowGeClashCheckbox.checked
+                    : (NthuFilterState.load().allowGeClash ?? prefs.defaultAllowGeClash),
+                xClass: allowXClassClashCheckbox.checked
+            }),
+            onGoTo: goToCourse,
+            onOpenSyllabus: (rawId) => executeInPageContext('syllabus', [rawId])
+        }, timeFinderBtn.getBoundingClientRect());
+    });
+
+    const { locate } = NthuFilterState.load();
+    if (locate) {
+        NthuFilterState.update({ locate: null });
+        const course = findCourse(locate);
+        if (course) {
+            NthuCourseHelperUI.locateCourse(course);
+        } else {
+            alert(`這個系所的清單裡找不到 ${locate}，課程可能剛異動過。`);
+        }
+    }
+
+    searchSyllabusBtn.addEventListener('click', () => {
+        openSyllabusSearchModal({ term, courses, originRect: searchSyllabusBtn.getBoundingClientRect() });
     });
 
     // --- 課程列表的事件 ---

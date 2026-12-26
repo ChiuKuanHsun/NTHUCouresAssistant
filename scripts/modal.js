@@ -369,6 +369,7 @@ const NthuCourseModal = {
                 <input type="text" class="grade-stats-keyword" placeholder="查詢關鍵字">
                 <button type="button" class="btn grade-stats-search">查詢</button>
             </div>
+            <div class="course-history"></div>
             <div class="modal-body"></div>
         `;
         modalOverlay.appendChild(modalContent);
@@ -401,6 +402,14 @@ const NthuCourseModal = {
             }
         });
 
+        // 點歷年開課的學期，直接查那個學期的成績
+        modalContent.querySelector('.course-history').addEventListener('click', (event) => {
+            const button = event.target.closest('button[data-term]');
+            if (!button) return;
+            termSelect.value = button.dataset.term;
+            submit();
+        });
+
         this.renderGradeStatsControls(state);
         this.renderGradeStatsBody(state);
 
@@ -425,6 +434,53 @@ const NthuCourseModal = {
         modalContent.querySelector('.grade-stats-keyword').value = state.keyword;
     },
 
+    // 課務組平台的說明頁，資料來源一律標示並連回去
+    ARCHIVE_SOURCE: '<a href="https://curricul.site.nthu.edu.tw/p/404-1208-318709.php" target="_blank" rel="noopener">課務組課程查詢平台</a>',
+
+    /**
+     * 重畫「歷年開課」那一排。查得到成績的學期是按鈕，其餘只是文字。
+     * @param {Object} state - 用到 history（見 content.js 的 loadHistory）、terms、term、loading
+     */
+    renderCourseHistory(state) {
+        const container = document.querySelector('#nthu-helper-modal-content.grade-stats-modal .course-history');
+        if (!container) return;
+
+        const { status, semesters, error } = state.history;
+        if (status === 'loading') {
+            container.innerHTML = '<div class="course-history-summary">歷年開課紀錄讀取中…</div>';
+            return;
+        }
+        if (status === 'error') {
+            container.innerHTML = `<div class="course-history-summary">歷年開課紀錄讀取失敗：${this.escapeHtml(error)}</div>`;
+            return;
+        }
+        if (!semesters.length) {
+            container.innerHTML = `<div class="course-history-summary">108 學年度以來沒有其他學期的開課紀錄。（資料來源：${this.ARCHIVE_SOURCE}）</div>`;
+            return;
+        }
+
+        const taught = semesters.filter(semester => semester.sameTeacher);
+        const summary = taught.length
+            ? `108 學年度以來開過 ${semesters.length} 個學期，其中 ${taught.length} 個學期是這位老師，最近一次是 ${taught[0].label}。`
+            : `108 學年度以來開過 ${semesters.length} 個學期，這位老師沒有開過。`;
+
+        const queryable = new Set(state.terms.map(term => term.value));
+        const items = semesters.map(({ term, label, teachers, sameTeacher }) => {
+            const names = teachers.slice(0, 2).join('、') + (teachers.length > 2 ? ` 等 ${teachers.length} 位` : '');
+            const className = [sameTeacher && 'same-teacher', term === state.term && 'current'].filter(Boolean).join(' ');
+            const content = `<b>${this.escapeHtml(label)}</b> ${this.escapeHtml(names)}`;
+            const title = this.escapeHtml(teachers.join('、'));
+            return queryable.has(term)
+                ? `<button type="button" class="${className}" data-term="${this.escapeHtml(term)}" title="${title}（點擊查詢這個學期的成績）" ${state.loading ? 'disabled' : ''}>${content}</button>`
+                : `<span class="${className}" title="${title}">${content}</span>`;
+        }).join('');
+
+        container.innerHTML = `
+            <div class="course-history-summary">${this.escapeHtml(summary)}（資料來源：${this.ARCHIVE_SOURCE}）</div>
+            <div class="course-history-list">${items}</div>
+        `;
+    },
+
     /**
      * 重畫結果區。
      * @param {Object} state - { loading, error, result, matched, mode }
@@ -437,6 +493,7 @@ const NthuCourseModal = {
 
         modalContent.querySelectorAll('.grade-stats-controls select, .grade-stats-controls button')
             .forEach(control => { control.disabled = !!state.loading; });
+        this.renderCourseHistory(state);
 
         if (state.loading) {
             body.innerHTML = '<div class="grade-stats-message">查詢中…</div>';
@@ -517,6 +574,153 @@ const NthuCourseModal = {
                 - body.getBoundingClientRect().top
                 - body.clientHeight / 2;
         }
+    },
+
+    /**
+     * 顯示「搜尋大綱內容」互動視窗。外框只建一次，結果由 renderSyllabusSearchBody 重畫。
+     *
+     * @param {Object} state - { status, error, result, keyword, onPage }，見 renderSyllabusSearchBody
+     * @param {Object} handlers - { onSearch({ keyword, onlyThisPage }), onOpenSyllabus(code), onLocate(code) }
+     * @param {DOMRect} originRect - 觸發按鈕的位置，用於展開動畫的原點
+     */
+    showSyllabusSearchModal(state, handlers, originRect) {
+        this.close(true);
+
+        const modalOverlay = document.createElement('div');
+        modalOverlay.id = 'nthu-helper-modal-overlay';
+        const modalContent = document.createElement('div');
+        modalContent.id = 'nthu-helper-modal-content';
+        modalContent.classList.add('syllabus-search-modal');
+        if (originRect) {
+            const originX = originRect.left + originRect.width / 2;
+            const originY = originRect.top + originRect.height / 2;
+            modalContent.style.transformOrigin = `${originX}px ${originY}px`;
+        }
+        modalOverlay.classList.add('opening');
+
+        modalContent.innerHTML = `
+            <div class="modal-header">
+                <h2>${NthuIcons.svg('textSearch', 18)}搜尋大綱內容</h2>
+                <div class="grade-stats-subtitle">找課名、教師或課程大綱裡提到關鍵字的課</div>
+                <button id="nthu-helper-modal-close">&times;</button>
+            </div>
+            <div class="grade-stats-controls">
+                <input type="text" class="grade-stats-keyword" placeholder="例如：機器學習、分組報告（多個關鍵字用空格分開）">
+                <label><input type="checkbox" class="syllabus-search-scope"> 只找目前表格裡的課</label>
+                <button type="button" class="btn grade-stats-search">搜尋</button>
+            </div>
+            <div class="modal-body"></div>
+        `;
+        modalOverlay.appendChild(modalContent);
+        document.body.appendChild(modalOverlay);
+
+        const keywordInput = modalContent.querySelector('.grade-stats-keyword');
+        const searchButton = modalContent.querySelector('.grade-stats-search');
+        const submit = () => {
+            const keyword = keywordInput.value.trim();
+            if (!keyword || searchButton.disabled) return;
+            handlers.onSearch({
+                keyword,
+                onlyThisPage: modalContent.querySelector('.syllabus-search-scope').checked
+            });
+        };
+        searchButton.addEventListener('click', submit);
+        keywordInput.addEventListener('keydown', (event) => {
+            // isComposing：注音選字時的 Enter 是確認選字，不是送出
+            if (event.key === 'Enter' && !event.isComposing) {
+                event.preventDefault();
+                submit();
+            }
+        });
+        modalContent.querySelector('.modal-body').addEventListener('click', (event) => {
+            const button = event.target.closest('button[data-action]');
+            if (!button) return;
+            if (button.dataset.action === 'syllabus') handlers.onOpenSyllabus(button.dataset.code);
+            if (button.dataset.action === 'locate') handlers.onLocate(button.dataset.code);
+        });
+
+        document.getElementById('nthu-helper-modal-close').addEventListener('click', () => this.close());
+        modalOverlay.addEventListener('click', (event) => {
+            if (event.target === modalOverlay) this.close();
+        });
+
+        this.renderSyllabusSearchBody(state);
+        keywordInput.focus({ preventScroll: true });
+    },
+
+    /**
+     * 重畫大綱搜尋的結果區。
+     * @param {Object} state
+     *        status: 'idle' | 'loading' | 'error' | 'done'
+     *        result: CourseArchive.search 的回傳值
+     *        onPage: Map，鍵為目前表格裡的科號（已正規化）
+     */
+    renderSyllabusSearchBody(state) {
+        const modalContent = document.querySelector('#nthu-helper-modal-content.syllabus-search-modal');
+        if (!modalContent) return;
+        const body = modalContent.querySelector('.modal-body');
+        const esc = (value) => this.escapeHtml(value);
+        modalContent.querySelector('.grade-stats-search').disabled = state.status === 'loading';
+
+        if (state.status === 'idle') {
+            body.innerHTML = `
+                <div class="grade-stats-message">
+                    第一次搜尋會下載約 4 MB 的大綱資料，之後存在瀏覽器裡。<br>
+                    比對在你的電腦上進行，關鍵字不會傳出去。<br>
+                    資料來源：${this.ARCHIVE_SOURCE}
+                </div>`;
+            return;
+        }
+        if (state.status === 'loading') {
+            body.innerHTML = '<div class="grade-stats-message">搜尋中…第一次使用要先下載大綱資料，請稍候。</div>';
+            return;
+        }
+        if (state.status === 'error') {
+            body.innerHTML = `<div class="grade-stats-message error">${esc(state.error)}</div>`;
+            return;
+        }
+
+        const { term, updatedAt, total, results } = state.result;
+        const updated = updatedAt ? new Date(updatedAt) : null;
+        const meta = [
+            `${term.slice(0, 3)} 學年度${{ 10: '上學期', 20: '下學期', 30: '暑期' }[term.slice(3)] || ''}找到 ${total} 門課`,
+            total > results.length ? `只列出最相關的 ${results.length} 門` : '',
+            updated ? `大綱資料更新於 ${updated.getMonth() + 1}/${updated.getDate()}` : ''
+        ].filter(Boolean).join('，');
+        // 清大的大綱範本有「AI 使用規則」欄位，搜 AI 幾乎每門課都會中
+        const tip = /(^|[\s,、;，；])ai($|[\s,、;，；])/i.test(state.keyword)
+            ? '<div class="grade-stats-hint">大綱範本本來就有「AI 使用規則」一欄，搜尋「AI」會找到很多不相關的課，建議改用「人工智慧」。</div>'
+            : '';
+
+        const items = results.map(course => {
+            const isOnPage = state.onPage.has(NthuCourseParser.normalizeCourseId(course.code));
+            const snippets = course.snippets
+                .map(({ before, hit, after }) => `<p>${esc(before)}<mark>${esc(hit)}</mark>${esc(after)}</p>`)
+                .join('');
+            // 科號會組進大綱視窗的網址，來源是外部資料，格式不對就不給按鈕
+            const canOpen = /^\d{5}[A-Z]+\s*\d{6}$/.test(course.code);
+            return `
+                <li>
+                    <div class="syllabus-search-title">
+                        <span class="code">${esc(course.code)}</span>
+                        <b>${esc(course.name)}</b>
+                        <span>${esc(course.teacher)}</span>
+                        <span>${esc(course.time)}</span>
+                        <span class="actions">
+                            ${isOnPage ? `<button type="button" class="syllabus-ai-action" data-action="locate" data-code="${esc(course.code)}">在表格中顯示</button>` : ''}
+                            ${canOpen ? `<button type="button" class="syllabus-ai-action" data-action="syllabus" data-code="${esc(course.code)}">大綱</button>` : ''}
+                        </span>
+                    </div>
+                    ${snippets}
+                </li>`;
+        }).join('');
+
+        body.innerHTML = `
+            <div class="grade-stats-hint">${esc(meta)}。資料來源：${this.ARCHIVE_SOURCE}</div>
+            ${tip}
+            <ul class="syllabus-search-results">${items}</ul>
+        `;
+        body.scrollTop = 0;
     },
 
     /**

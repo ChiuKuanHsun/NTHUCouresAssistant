@@ -12,6 +12,10 @@ const NthuIcons = {
         sparkle: '<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/><path d="M19 3v3"/><path d="M20.5 4.5h-3"/><path d="M5 17v3"/><path d="M6.5 18.5h-3"/>',
         // 信封：教師 email
         mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+        // 放大鏡＋文字行：搜尋大綱內容
+        textSearch: '<path d="M4 5h16"/><path d="M4 10h6"/><path d="M4 15h5"/><circle cx="15" cy="14" r="4"/><path d="m21 20-3-3"/>',
+        // 時鐘：依時段找課
+        clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
         // 垃圾桶：清除已存的 API key
         trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>',
     },

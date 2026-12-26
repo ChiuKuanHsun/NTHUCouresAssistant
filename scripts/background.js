@@ -1,19 +1,31 @@
 // scripts/background.js
-// MV3 service worker。目前只做一件事：代替內容腳本呼叫 Gemini API。
+// MV3 service worker。做兩件事：
+//   - 代替內容腳本呼叫 Gemini API
+//   - 讀取課務組課程查詢平台的資料（歷年開課、上課時間、大綱全文搜尋），見 courseArchive.js
 //
-// 為什麼不直接在內容腳本 fetch：
+// Gemini 為什麼不直接在內容腳本 fetch：
 //   1. 內容腳本的跨網域請求受頁面 CORS 規則限制，由擴充功能本體發送才不用看
 //      對方伺服器臉色（host_permissions 已加上 generativelanguage.googleapis.com）。
 //   2. API key 只在這裡從 storage.local 讀出來用，不必在訊息裡傳來傳去。
+
+importScripts('courseArchive.js');
 
 const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 // 與 prefs.js 的 SECRETS_KEY 一致：API key 存 local，不跟著 Google 帳號同步
 const SECRETS_KEY = 'nthuHelperSecrets';
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (!message || message.type !== 'GEMINI_GENERATE') return false;
+const HANDLERS = {
+    GEMINI_GENERATE: (payload) => generate(payload),
+    COURSE_HISTORY: (payload) => CourseArchive.history(payload),
+    COURSE_TIMES: (payload) => CourseArchive.times(payload),
+    SYLLABUS_SEARCH: (payload) => CourseArchive.search(payload)
+};
 
-    generate(message.payload || {})
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    const handler = message && HANDLERS[message.type];
+    if (!handler) return false;
+
+    handler(message.payload || {})
         .then(result => sendResponse({ ok: true, result }))
         .catch(error => sendResponse({ ok: false, error: error.message || String(error) }));
     return true; // 非同步回覆，保留 sendResponse

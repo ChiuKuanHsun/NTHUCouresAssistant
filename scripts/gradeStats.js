@@ -99,6 +99,49 @@ const NthuGradeStats = {
         return values.map(value => ({ value, label: this.termLabel(value) }));
     },
 
+    // --- 歷年開課紀錄 -----------------------------------------------------
+
+    // "11410" -> "114上"；20 為下學期，30 為暑期
+    semesterLabel(semester) {
+        const part = { 10: '上', 20: '下', 30: '暑' }[semester.slice(3)] || '';
+        return `${semester.slice(0, 3)}${part}`;
+    },
+
+    /**
+     * 把開課紀錄整理成一個學期一筆，由新到舊，不含目前這個學期。
+     *
+     * @param {Array<{ name: string, offerings: Array<{ sem: string, teacher: string }> }>} groups
+     *        同一個課號底下依課名分組的紀錄。課號會換課名（例如專題類），
+     *        有同名的就只看那一組，都沒有才把整個課號的紀錄合在一起。
+     * @param {Object} course - 使用者點的那門課
+     * @returns {Array<{ term: string, label: string, teachers: string[], sameTeacher: boolean }>}
+     *          term 與學期選單的值同格式（"114|10"）；同一位教師排在 teachers 最前面
+     */
+    groupHistory(groups, course) {
+        const normalize = (text) => (text || '').normalize('NFKC').replace(/\s+/g, '');
+        const sameName = groups.filter(group => normalize(group.name) === normalize(course.name));
+        const current = NthuCourseParser.normalizeCourseId(course.id).slice(0, 5);
+        const courseTeacher = course.teacher || '';
+
+        const bySemester = new Map();
+        (sameName.length ? sameName : groups).forEach(group => group.offerings.forEach(({ sem, teacher }) => {
+            if (sem === current) return;
+            if (!bySemester.has(sem)) bySemester.set(sem, new Set());
+            teacher.split(/[,、]/).map(name => name.trim()).filter(Boolean)
+                .forEach(name => bySemester.get(sem).add(name));
+        }));
+
+        const isSameTeacher = (name) => name.length > 1 && courseTeacher.includes(name);
+        return [...bySemester]
+            .sort(([a], [b]) => b.localeCompare(a))
+            .map(([sem, names]) => ({
+                term: this.formatTerm(Number(sem.slice(0, 3)), sem.slice(3)),
+                label: this.semesterLabel(sem),
+                teachers: [...names].sort((a, b) => isSameTeacher(b) - isSameTeacher(a)),
+                sameTeacher: [...names].some(isSameTeacher)
+            }));
+    },
+
     // --- 送出查詢 ---------------------------------------------------------
 
     /**
