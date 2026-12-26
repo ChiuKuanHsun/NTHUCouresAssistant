@@ -135,10 +135,6 @@ Install it from the
 then open the course selection system as you normally would. The **NTHU COURSE ASSISTANT** panel
 appears on the page. It works in both the enrollment system and the pre-selection system.
 
-> [!NOTE]
-> New versions wait for store review, so the store can be a few days behind this repo. To use the
-> latest version now, load it manually.
-
 <details>
 <summary><b>Load it manually</b></summary>
 

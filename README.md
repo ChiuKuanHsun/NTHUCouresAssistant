@@ -124,9 +124,6 @@
 從 [Chrome 線上應用程式商店](https://chromewebstore.google.com/detail/amljcdhkpahlpbfniijlgknmdecajoel)
 安裝，再照平常的方式進入選課系統，頁面上就會出現「NTHU COURSE ASSISTANT」面板。加選系統和預排系統都能用。
 
-> [!NOTE]
-> 商店的新版本要等審核，可能會比這個 repo 晚幾天。想先用新版，可以照下面的方式手動載入。
-
 <details>
 <summary><b>手動載入</b></summary>
 
