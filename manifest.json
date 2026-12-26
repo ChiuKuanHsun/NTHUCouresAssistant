@@ -5,8 +5,7 @@
   "version": "1.4.0",
   "description": "__MSG_extensionDescription__",
   "permissions": [
-    "storage",
-    "scripting"
+    "storage"
   ],
   "host_permissions": [
     "https://www.ccxp.nthu.edu.tw/ccxp/*","https://nthucourseselectiontemplate.pages.dev/*",
