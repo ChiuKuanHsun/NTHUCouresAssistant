@@ -11,80 +11,80 @@ const NthuCourseHelperUI = {
         container.className = 'nthu-helper-container collapsed';
 
         const geClashCheckbox = isGePage 
-            ? `<label><input type="checkbox" id="nthu-helper-allow-ge-clash"> 允許通識衝堂</label>`
+            ? `<label><input type="checkbox" id="nthu-helper-allow-ge-clash"> ${t('允許通識衝堂')}</label>`
             : '';
 
 
         container.innerHTML = `
             <div class="nthu-helper-header">
                 <h2>NTHU COURSE ASSISTANT</h2>
-                <button id="nthu-helper-toggle-btn" type="button">展開</button>
+                <button id="nthu-helper-toggle-btn" type="button">${t('展開')}</button>
                 <div class="nthu-helper-filter-status">
                     <span id="nthu-helper-visible-count" role="status"></span>
-                    <button id="nthu-helper-clear-filters-btn" type="button" hidden>清除篩選</button>
+                    <button id="nthu-helper-clear-filters-btn" type="button" hidden>${t('清除篩選')}</button>
                 </div>
                 <div class="nthu-helper-header-actions">
-                    <button id="nthu-helper-open-prefs-btn" type="button" class="btn">偏好設定</button>
-                    <button id="nthu-helper-open-temp-list-btn" type="button" class="btn">開啟暫存課程清單</button>
-                    <button id="nthu-helper-save-schedule-btn" type="button" class="btn">儲存課表至擴充功能</button>
-                    <button id="nthu-helper-refresh-counts-btn" type="button" class="btn">更新即時人數</button>
+                    <button id="nthu-helper-open-prefs-btn" type="button" class="btn">${t('偏好設定')}</button>
+                    <button id="nthu-helper-open-temp-list-btn" type="button" class="btn">${t('開啟暫存課程清單')}</button>
+                    <button id="nthu-helper-save-schedule-btn" type="button" class="btn">${t('儲存課表至擴充功能')}</button>
+                    <button id="nthu-helper-refresh-counts-btn" type="button" class="btn">${t('更新即時人數')}</button>
                 </div>
             </div>
             <div class="nthu-helper-content">
                 <div class="filters" style="margin-top: 10px;">
-                    <input type="text" id="nthu-helper-filter-courseNo" placeholder="篩選科目代碼...">
-                    <input type="text" id="nthu-helper-filter-name" placeholder="篩選科目名稱...">
-                    <input type="text" id="nthu-helper-filter-teacher" placeholder="篩選教師姓名...">
+                    <input type="text" id="nthu-helper-filter-courseNo" placeholder="${t('篩選科目代碼...')}">
+                    <input type="text" id="nthu-helper-filter-name" placeholder="${t('篩選科目名稱...')}">
+                    <input type="text" id="nthu-helper-filter-teacher" placeholder="${t('篩選教師姓名...')}">
                     <div class="filter-options">
-                      <label><input type="checkbox" id="nthu-helper-hide-clash"> 隱藏衝堂課程</label>
+                      <label><input type="checkbox" id="nthu-helper-hide-clash"> ${t('隱藏衝堂課程')}</label>
                       ${geClashCheckbox}
-                      <label><input type="checkbox" id="nthu-helper-allow-xclass-clash"> 允許X-Class衝堂</label>
+                      <label><input type="checkbox" id="nthu-helper-allow-xclass-clash"> ${t('允許X-Class衝堂')}</label>
                     </div>
                     <div class="campus-filter-container">
-                        <span class="switch-label">校區</span>
+                        <span class="switch-label">${t('校區')}</span>
                         <div class="campus-options">
-                            <label><input type="checkbox" value="main" checked><span>校本部</span></label>
-                            <label><input type="checkbox" value="nanda" checked><span>南大校區</span></label>
+                            <label><input type="checkbox" value="main" checked><span>${t('校本部')}</span></label>
+                            <label><input type="checkbox" value="nanda" checked><span>${t('南大校區')}</span></label>
                         </div>
                     </div>
                 </div>
                 <div class="advanced-filters" style="display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap;">
                     <div class="time-grid-container collapsed">
                         <div class="time-grid-header">
-                            <h3>自訂時間篩選 <button id="nthu-helper-toggle-time-grid-btn" type="button" style="margin-bottom: 5px;">展開</button></h3>
+                            <h3>${t('自訂時間篩選')} <button id="nthu-helper-toggle-time-grid-btn" type="button" style="margin-bottom: 5px;">${t('展開')}</button></h3>
                         </div>
                         <div class="time-filter-mode-container">
-                              <span class="switch-label">時間篩選模式</span>
+                              <span class="switch-label">${t('時間篩選模式')}</span>
                               <span class="info-icon">i
-                                <span class="tooltip-text tooltip-text-wrap" style="left: 67px;">一般：模糊搜尋，課程只要有任一時段被選中就會顯示，例如點擊 W2 時所有包含 W2 的課程都會顯示。<br>嚴格：課程時間必須與選取的時段完全相同，即只有時間剛好是 W2 的課程會顯示。<br>反向：只顯示上課時間「全部」都落在選取範圍內的課程，含有未選取時段的課程會被排除，例如選取 W1~W7 時，時間為 W1T1 的課程會因為 T1 沒被選取而排除。</span>
+                                <span class="tooltip-text tooltip-text-wrap" style="left: 67px;">${t('一般：模糊搜尋，課程只要有任一時段被選中就會顯示，例如點擊 W2 時所有包含 W2 的課程都會顯示。<br>嚴格：課程時間必須與選取的時段完全相同，即只有時間剛好是 W2 的課程會顯示。<br>反向：只顯示上課時間「全部」都落在選取範圍內的課程，含有未選取時段的課程會被排除，例如選取 W1~W7 時，時間為 W1T1 的課程會因為 T1 沒被選取而排除。')}</span>
                             </span>
                               <div class="time-filter-mode-options">
-                                  <label><input type="radio" name="nthu-helper-time-filter-mode" value="loose" checked><span>一般</span></label>
-                                  <label><input type="radio" name="nthu-helper-time-filter-mode" value="strict"><span>嚴格</span></label>
-                                  <label><input type="radio" name="nthu-helper-time-filter-mode" value="inverse"><span>反向</span></label>
+                                  <label><input type="radio" name="nthu-helper-time-filter-mode" value="loose" checked><span>${t('一般')}</span></label>
+                                  <label><input type="radio" name="nthu-helper-time-filter-mode" value="strict"><span>${t('嚴格')}</span></label>
+                                  <label><input type="radio" name="nthu-helper-time-filter-mode" value="inverse"><span>${t('反向')}</span></label>
                               </div>
                         </div>
                         <div class="nthu-helper-time-grid">${this.createTimeGrid()}
                             <div class="time-grid-legend">
-                                <span class="legend-color-box enrolled-slot-normal"></span> 已選課程
-                                <span class="legend-color-box enrolled-slot-ge"></span> 已選通識
+                                <span class="legend-color-box enrolled-slot-normal"></span> ${t('已選課程')}
+                                <span class="legend-color-box enrolled-slot-ge"></span> ${t('已選通識')}
                             </div>
                         </div>
-                        <div class="time-grid-hint">提示：按住並拖曳，滑鼠劃過的時段都會一併勾選 </br>（起點格未選取為勾選，已選取則為取消）</div>
+                        <div class="time-grid-hint">${t('提示：按住並拖曳，滑鼠劃過的時段都會一併勾選 </br>（起點格未選取為勾選，已選取則為取消）')}</div>
                     </div>
                     ${isGePage ? `
                     <div class="ge-category-filter-container">
                         <div class="ge-category-header">
-                            <h3>通識類別篩選</h3>
+                            <h3>${t('通識類別篩選')}</h3>
                         </div>
                         <div class="ge-category-options">
-                            <label><input type="checkbox" value="核心通識1"> 核心通識 1</label>
-                            <label><input type="checkbox" value="核心通識2"> 核心通識 2</label>
-                            <label><input type="checkbox" value="核心通識3"> 核心通識 3</label>
-                            <label><input type="checkbox" value="核心通識4"> 核心通識 4</label>
-                            <label><input type="checkbox" value="自然科學領域"> 自然科學領域</label>
-                            <label><input type="checkbox" value="社會科學領域"> 社會科學領域</label>
-                            <label><input type="checkbox" value="人文學領域"> 人文學領域</label>
+                            <label><input type="checkbox" value="核心通識1"> ${t('核心通識 1')}</label>
+                            <label><input type="checkbox" value="核心通識2"> ${t('核心通識 2')}</label>
+                            <label><input type="checkbox" value="核心通識3"> ${t('核心通識 3')}</label>
+                            <label><input type="checkbox" value="核心通識4"> ${t('核心通識 4')}</label>
+                            <label><input type="checkbox" value="自然科學領域"> ${t('自然科學領域')}</label>
+                            <label><input type="checkbox" value="社會科學領域"> ${t('社會科學領域')}</label>
+                            <label><input type="checkbox" value="人文學領域"> ${t('人文學領域')}</label>
                         </div>
                     </div>
                     ` : ''}
@@ -100,7 +100,7 @@ const NthuCourseHelperUI = {
             const newHeaderCell = document.createElement('td');
             newHeaderCell.width = "8%";
             newHeaderCell.style = "text-decoration:none;  cursor: default;";
-            newHeaderCell.innerHTML = '<div align="center" onmouseover="return overlib(\'此欄位查詢系統中的最新選課情況<br>This column queries the latest course selection status in the system<br>\',WIDTH,225,TEXTSIZE,2);" onmouseout="nd();">即時人數<br>（已選上 / 待亂數）<br>Live Count<br>(Enrolled / To be randomed)</div>';
+            newHeaderCell.innerHTML = '<div align="center" onmouseover="return overlib(\'此欄位查詢系統中的最新選課情況<br>This column queries the latest course selection status in the system<br>\',WIDTH,225,TEXTSIZE,2);" onmouseout="nd();">' + t('即時人數<br>（已選上 / 待亂數）<br>Live Count<br>(Enrolled / To be randomed)') + '</div>';
             newHeaderCell.classList.add('live-count-header'); // 方便添加樣式
             // 插入在「大綱」欄位之前
             headerRow.insertBefore(newHeaderCell, headerRow.cells[headerRow.cells.length - 1]);
@@ -123,7 +123,8 @@ const NthuCourseHelperUI = {
 
     // 建立 7x14 的時間選擇格子
     createTimeGrid() {
-        let gridHTML = '<div class="time-header"><div></div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div><div>日</div></div>';
+        const days = [t('一'), t('二'), t('三'), t('四'), t('五'), t('六'), t('日')];
+        let gridHTML = `<div class="time-header"><div></div>${days.map(day => `<div>${day}</div>`).join('')}</div>`;
         const slots = ['1', '2', '3', '4', 'n', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd'];
         slots.forEach((slot, rowIndex) => {
             gridHTML += `<div class="time-row"><div class="time-label">${slot}</div>`;
@@ -162,7 +163,7 @@ const NthuCourseHelperUI = {
         const button = document.createElement('button');
         button.id = 'nthu-helper-save-schedule-btn';
         button.type = 'button';
-        button.textContent = '儲存課表至擴充功能';
+        button.textContent = t('儲存課表至擴充功能');
         button.className = 'btn'; // 借用頁面現有樣式
         return button;
     },
@@ -173,7 +174,7 @@ const NthuCourseHelperUI = {
         button.className = 'nthu-helper-search-btn';
         button.type = 'button'; // 避免觸發 form submit
         button.innerHTML = NthuIcons.svg('search', 12);
-        button.title = '查詢課程評價';
+        button.title = t('查詢課程評價');
         button.dataset.index = index;
         return button;
     },
@@ -184,7 +185,7 @@ const NthuCourseHelperUI = {
         button.className = 'nthu-helper-grade-btn';
         button.type = 'button'; // 避免觸發 form submit
         button.innerHTML = NthuIcons.svg('chart', 12);
-        button.title = '查詢歷年成績分佈（等級制平均值／標準差）';
+        button.title = t('查詢歷年成績分佈（等級制平均值／標準差）');
         button.dataset.index = index;
         return button;
     },
@@ -195,7 +196,7 @@ const NthuCourseHelperUI = {
         button.className = 'nthu-helper-ai-btn';
         button.type = 'button'; // 避免觸發 form submit
         button.innerHTML = NthuIcons.svg('sparkle', 12);
-        button.title = 'AI 統整課程大綱（評分方式、作業考試、AI 使用限制…）';
+        button.title = t('AI 統整課程大綱（評分方式、作業考試、AI 使用限制…）');
         button.dataset.index = index;
         return button;
     },
@@ -212,11 +213,11 @@ const NthuCourseHelperUI = {
 
         // 初始 HTML 結構
         menu.innerHTML = `
-            <div class="menu-title">選擇查詢平台</div>
+            <div class="menu-title">${t('選擇查詢平台')}</div>
             <ul class="primary-menu">
                 <li data-platform="dcard">Dcard</li>
                 <li data-platform="nthumods">NTHU MODS</li>
-                <li data-platform="opass">歐趴糖 (Opass)</li>
+                <li data-platform="opass">${t('歐趴糖 (Opass)')}</li>
                 <li data-platform="Google">Google</li>
             </ul>
             <ul class="secondary-menu" style="display: none;"></ul>
@@ -250,19 +251,19 @@ const NthuCourseHelperUI = {
                 const secondaryMenu = menu.querySelector('.secondary-menu');
                 const menuTitle = menu.querySelector('.menu-title');
                 
-                let secondaryMenuHTML = `<li class="menu-back-btn">← 返回</li>`;
+                let secondaryMenuHTML = `<li class="menu-back-btn">${t('← 返回')}</li>`;
 
                 switch(platform) {
                     case 'dcard':
-                        menuTitle.textContent = 'Dcard 搜尋方式';
+                        menuTitle.textContent = t('Dcard 搜尋方式');
                         secondaryMenuHTML += `
-                            <li data-url="https://www.dcard.tw/search?query=${encodeURIComponent(course.name)}&forum=nthu">查詢：課程名稱</li>
-                            <li data-url="https://www.dcard.tw/search?query=${encodeURIComponent(teacherName)}&forum=nthu">查詢：教師名稱</li>
-                            <li data-url="https://www.dcard.tw/search?query=${encodeURIComponent(course.name + ' ' + teacherName)}&forum=nthu">查詢：課名＋教師</li>
+                            <li data-url="https://www.dcard.tw/search?query=${encodeURIComponent(course.name)}&forum=nthu">${t('查詢：課程名稱')}</li>
+                            <li data-url="https://www.dcard.tw/search?query=${encodeURIComponent(teacherName)}&forum=nthu">${t('查詢：教師名稱')}</li>
+                            <li data-url="https://www.dcard.tw/search?query=${encodeURIComponent(course.name + ' ' + teacherName)}&forum=nthu">${t('查詢：課名＋教師')}</li>
                         `;
                         break;
                     case 'opass':
-                        menuTitle.textContent = '歐趴糖 搜尋方式';
+                        menuTitle.textContent = t('歐趴糖 搜尋方式');
                         function encodeFor1111OPT(payload) {
                             // 1) JSON -> URI 編碼
                             const uriEncoded = encodeURIComponent(JSON.stringify(payload));
@@ -287,25 +288,25 @@ const NthuCourseHelperUI = {
                             return `https://www.1111opt.com.tw/search-result/${encodedString}`;
                         };
                         secondaryMenuHTML += `
-                            <li data-url="${createOpassUrl(course.name)}">查詢：課程名稱</li>
-                            <li data-url="${createOpassUrl(teacherName)}">查詢：教師名稱</li>
-                            <li data-url="${createOpassUrl(course.name + ' ' + teacherName)}">查詢：課名＋教師</li>
+                            <li data-url="${createOpassUrl(course.name)}">${t('查詢：課程名稱')}</li>
+                            <li data-url="${createOpassUrl(teacherName)}">${t('查詢：教師名稱')}</li>
+                            <li data-url="${createOpassUrl(course.name + ' ' + teacherName)}">${t('查詢：課名＋教師')}</li>
                         `;
                         break;
                     case 'nthumods':
-                        menuTitle.textContent = 'NTHU MODS 搜尋方式';
+                        menuTitle.textContent = t('NTHU MODS 搜尋方式');
                         secondaryMenuHTML += `
-                            <li data-url="https://nthumods.com/zh/courses?nthu_courses%5Bmenu%5D%5Bsemester%5D=&nthu_courses%5Bquery%5D=${encodeURIComponent(course.name)}">查詢：課程名稱</li>
-                            <li data-url="https://nthumods.com/zh/courses?nthu_courses%5Bmenu%5D%5Bsemester%5D=&nthu_courses%5Bquery%5D=${encodeURIComponent(teacherName)}">查詢：教師名稱</li>
-                            <li data-url="https://nthumods.com/zh/courses?nthu_courses%5Bmenu%5D%5Bsemester%5D=&nthu_courses%5Bquery%5D=${encodeURIComponent(course.id)}">查詢：科號</li>
+                            <li data-url="https://nthumods.com/zh/courses?nthu_courses%5Bmenu%5D%5Bsemester%5D=&nthu_courses%5Bquery%5D=${encodeURIComponent(course.name)}">${t('查詢：課程名稱')}</li>
+                            <li data-url="https://nthumods.com/zh/courses?nthu_courses%5Bmenu%5D%5Bsemester%5D=&nthu_courses%5Bquery%5D=${encodeURIComponent(teacherName)}">${t('查詢：教師名稱')}</li>
+                            <li data-url="https://nthumods.com/zh/courses?nthu_courses%5Bmenu%5D%5Bsemester%5D=&nthu_courses%5Bquery%5D=${encodeURIComponent(course.id)}">${t('查詢：科號')}</li>
                         `;
                         break;
                     case 'Google':
-                        menuTitle.textContent = 'Google 搜尋方式';
+                        menuTitle.textContent = t('Google 搜尋方式');
                         secondaryMenuHTML += `
-                            <li data-url="https://www.google.com/search?q=${encodeURIComponent(course.name + ' 清大')}">查詢：課程名稱</li>
-                            <li data-url="https://www.google.com/search?q=${encodeURIComponent(teacherName + ' 清大')}">查詢：教師名</li>
-                            <li data-url="https://www.google.com/search?q=${encodeURIComponent(course.name + ' ' + teacherName)}">查詢：課名＋教師</li>
+                            <li data-url="https://www.google.com/search?q=${encodeURIComponent(course.name + ' 清大')}">${t('查詢：課程名稱')}</li>
+                            <li data-url="https://www.google.com/search?q=${encodeURIComponent(teacherName + ' 清大')}">${t('查詢：教師名')}</li>
+                            <li data-url="https://www.google.com/search?q=${encodeURIComponent(course.name + ' ' + teacherName)}">${t('查詢：課名＋教師')}</li>
                         `;
                         break;
                     default:
@@ -326,7 +327,7 @@ const NthuCourseHelperUI = {
 
                 secondaryMenu.style.display = 'none';
                 primaryMenu.style.display = 'block';
-                menuTitle.textContent = '選擇查詢平台';
+                menuTitle.textContent = t('選擇查詢平台');
                 placeMenu();
             }
 
@@ -355,7 +356,7 @@ const NthuCourseHelperUI = {
         button.id = 'nthu-helper-back-to-top';
         button.type = 'button';
         button.innerHTML = '↑';
-        button.title = '回到最上方';
+        button.title = t('回到最上方');
         return button;
     },
 
@@ -366,7 +367,9 @@ const NthuCourseHelperUI = {
     updateVisibleCount({ visible, total }) {
         const hasHidden = visible < total;
         const label = document.getElementById('nthu-helper-visible-count');
-        label.textContent = hasHidden ? `顯示 ${visible}／${total} 門` : `共 ${total} 門`;
+        label.textContent = hasHidden
+            ? t('顯示 {visible}／{total} 門', { visible, total })
+            : t('共 {total} 門', { total });
         label.classList.toggle('has-hidden', hasHidden);
         document.getElementById('nthu-helper-clear-filters-btn').hidden = !hasHidden;
     },
@@ -384,9 +387,9 @@ const NthuCourseHelperUI = {
         row.querySelectorAll('.nthu-helper-flags, .nthu-helper-prereq').forEach(element => element.remove());
 
         const labels = [];
-        // 預排系統已經在課名後面用紅字寫了停開，不重複標
-        if (flag.stopped && !row.cells[2].textContent.includes('停開')) labels.push('<span class="stopped">停開</span>');
-        if (flag.noExtra) labels.push('<span>不可加簽</span>');
+        // 預排系統已經在課名後面用紅字寫了停開，不重複標；但英文介面的使用者看不懂那兩個字，照樣要標
+        if (flag.stopped && (NthuI18n.isEnglish || !row.cells[2].textContent.includes('停開'))) labels.push(`<span class="stopped">${t('停開')}</span>`);
+        if (flag.noExtra) labels.push(`<span>${t('不可加簽')}</span>`);
         if (labels.length) {
             const container = document.createElement('div');
             container.className = 'nthu-helper-flags';
@@ -394,10 +397,11 @@ const NthuCourseHelperUI = {
             row.cells[2].appendChild(container);
         }
 
-        if (flag.prereq) {
+        const prereqText = NthuOpenData.prereqText(flag);
+        if (prereqText) {
             const prereq = document.createElement('div');
             prereq.className = 'nthu-helper-prereq';
-            prereq.textContent = flag.prereq;
+            prereq.textContent = prereqText;
             course.restrictionsCell.prepend(prereq);
         }
     },
@@ -436,7 +440,7 @@ const NthuCourseHelperUI = {
                 const slotElement = grid.querySelector(`.time-slot[data-day="${timeSlot.day}"][data-slot="${timeSlot.slot}"]`);
                 if (slotElement) {
                     slotElement.classList.add(isGeCourse ? 'enrolled-slot-ge' : 'enrolled-slot-normal');
-                    slotElement.title = course.name;
+                    slotElement.title = NthuI18n.courseName(course);
                 }
             });
         });
@@ -523,7 +527,7 @@ const NthuCourseHelperUI = {
         const button = document.createElement('button');
         button.id = 'nthu-helper-saved-list-btn';
         button.type = 'button';
-        button.title = '查看暫存清單';
+        button.title = t('查看暫存清單');
         button.innerHTML = `
             <div class="spinner-wrapper"></div>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="saved-icon">
@@ -539,7 +543,7 @@ const NthuCourseHelperUI = {
         const button = document.createElement('button');
         button.id = 'nthu-helper-course-finder-btn';
         button.type = 'button';
-        button.title = '全校找課：依時段、課名、教師或大綱內容查全校的課';
+        button.title = t('全校找課：依時段、課名、教師或大綱內容查全校的課');
         button.innerHTML = NthuIcons.svg('search', 24);
         return button;
     },
@@ -589,7 +593,8 @@ const NthuCourseHelperUI = {
     /**
      * 【新增】讓下拉式選單具有搜尋功能
      * @param {HTMLSelectElement} selectElement - 目標 select 元素。
-     *        代碼跟 value 不同時，選項可以用 data-code 指定搜尋用的代碼
+     *        代碼跟 value 不同時，選項可以用 data-code 指定搜尋用的代碼；
+     *        data-keywords 是畫面上沒顯示、但也要搜得到的文字
      * @returns {Function} 用程式改過選項之後要呼叫，讓畫面跟上
      */
     makeSelectSearchable(selectElement) {
@@ -605,7 +610,7 @@ const NthuCourseHelperUI = {
         const trigger = document.createElement('div');
         trigger.className = 'nthu-helper-select-trigger';
         const selectedOption = selectElement.options[selectElement.selectedIndex];
-        trigger.textContent = selectedOption ? selectedOption.text : '請選擇...';
+        trigger.textContent = selectedOption ? selectedOption.text : t('請選擇...');
 
         const dropdown = document.createElement('div');
         dropdown.className = 'nthu-helper-select-dropdown';
@@ -613,7 +618,7 @@ const NthuCourseHelperUI = {
         const searchInput = document.createElement('input');
         searchInput.type = 'text';
         searchInput.className = 'nthu-helper-select-search-input';
-        searchInput.placeholder = '輸入關鍵字搜尋...';
+        searchInput.placeholder = t('輸入關鍵字搜尋...');
 
         const optionsList = document.createElement('div');
         optionsList.className = 'nthu-helper-select-options';
@@ -629,8 +634,9 @@ const NthuCourseHelperUI = {
             const scored = [];
             Array.from(selectElement.options).forEach((opt, index) => {
                 let rank = 0;
+                const name = `${opt.text} ${opt.dataset.keywords || ''}`;
                 for (const term of terms) {
-                    const termRank = this._rankOption(term, opt.dataset.code || opt.value, opt.text);
+                    const termRank = this._rankOption(term, opt.dataset.code || opt.value, name);
                     if (termRank === -1) return;          // 任一關鍵字不符就淘汰
                     rank = Math.max(rank, termRank);      // 以最弱的一項代表整體相關度
                 }
@@ -681,7 +687,7 @@ const NthuCourseHelperUI = {
             if (optionsList.children.length === 0) {
                 const noMatch = document.createElement('div');
                 noMatch.className = 'nthu-helper-no-match';
-                noMatch.textContent = '無符合項目';
+                noMatch.textContent = t('無符合項目');
                 optionsList.appendChild(noMatch);
             }
         };
@@ -790,7 +796,7 @@ const NthuCourseHelperUI = {
         }
 
         return () => {
-            trigger.textContent = selectElement.options[selectElement.selectedIndex]?.text || '請選擇...';
+            trigger.textContent = selectElement.options[selectElement.selectedIndex]?.text || t('請選擇...');
             // 清單上記的是選項的位置，正開著的話要重列，否則會選到別項
             if (dropdown.classList.contains('show')) generateOptions(searchInput.value);
         };

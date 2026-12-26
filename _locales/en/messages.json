@@ -1,0 +1,8 @@
+{
+  "extensionName": {
+    "message": "NTHU Course Selection Assistant 清大選課助手"
+  },
+  "extensionDescription": {
+    "message": "Find NTHU courses by time, title, instructor or syllabus, with prerequisites, live counts, past grades and reviews on the page."
+  }
+}

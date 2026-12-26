@@ -55,8 +55,16 @@ const NthuGradeStats = {
         return `${year}|${semester}`;
     },
 
+    // 英文用西元年；下學期和暑期已經跨到隔年：114 上 -> Fall 2025，114 下 -> Spring 2026
+    englishTermLabel(year, semester) {
+        const season = { 10: 'Fall', 20: 'Spring', 30: 'Summer' }[semester] || '';
+        const westernYear = Number(year) + (semester === '10' ? 1911 : 1912);
+        return `${season} ${westernYear}`.trim();
+    },
+
     termLabel(value) {
         const [year, semester] = String(value).split('|');
+        if (NthuI18n.isEnglish) return this.englishTermLabel(year, semester);
         return `${year} 學年度${semester === '20' ? '下' : '上'}學期`;
     },
 
@@ -101,8 +109,9 @@ const NthuGradeStats = {
 
     // --- 歷年開課紀錄 -----------------------------------------------------
 
-    // "11410" -> "114上"；20 為下學期，30 為暑期
+    // "11410" -> "114上"；20 為下學期，30 為暑期。只供顯示，比對一律用學期代碼
     semesterLabel(semester) {
+        if (NthuI18n.isEnglish) return this.englishTermLabel(semester.slice(0, 3), semester.slice(3));
         const part = { 10: '上', 20: '下', 30: '暑' }[semester.slice(3)] || '';
         return `${semester.slice(0, 3)}${part}`;
     },
@@ -229,7 +238,7 @@ const NthuGradeStats = {
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: this.encodeBig5Form(fields)
         });
-        if (!response.ok) throw new Error(`伺服器錯誤: ${response.status}`);
+        if (!response.ok) throw new Error(t('伺服器錯誤: {status}', { status: response.status }));
 
         const html = new TextDecoder('big5').decode(await response.arrayBuffer());
         return this.extractResult(new DOMParser().parseFromString(html, 'text/html'));
@@ -326,7 +335,7 @@ const NthuGradeStats = {
     extractResult(doc) {
         const bodyText = doc.body ? doc.body.textContent : '';
         if (/session is interrupted/i.test(bodyText)) {
-            throw new Error('校務資訊系統的登入階段已逾期，請重新登入後再查詢。');
+            throw new Error(t('校務資訊系統的登入階段已逾期，請重新登入後再查詢。'));
         }
 
         const candidates = [...doc.querySelectorAll('table')].filter(table => {
@@ -395,15 +404,15 @@ const NthuGradeStats = {
      */
     query({ keyword, mode, term }) {
         const trimmed = (keyword || '').trim();
-        if (!trimmed) return Promise.reject(new Error('請輸入查詢關鍵字。'));
-        if (!term) return Promise.reject(new Error('沒有可查詢的學期。'));
+        if (!trimmed) return Promise.reject(new Error(t('請輸入查詢關鍵字。')));
+        if (!term) return Promise.reject(new Error(t('沒有可查詢的學期。')));
 
         const cacheKey = `${term} ${mode} ${trimmed}`;
         if (this._queryCache.has(cacheKey)) return this._queryCache.get(cacheKey);
 
         const acixstore = this.getAcixstore();
         if (!acixstore) {
-            return Promise.reject(new Error('取不到登入憑證 (ACIXSTORE)，請重新登入校務資訊系統。'));
+            return Promise.reject(new Error(t('取不到登入憑證 (ACIXSTORE)，請重新登入校務資訊系統。')));
         }
 
         const promise = this.submitQuery({

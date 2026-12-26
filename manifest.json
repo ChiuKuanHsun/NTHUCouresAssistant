@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "清大選課助手 NTHU Course Selection Assistant",
-  "version": "1.3.0",
-  "description": "改善清華大學網路選課系統的體驗，提供進階篩選與評價查詢功能。Enhance NTHU's course selection system with advanced filtering and review lookup features.",
+  "default_locale": "zh_TW",
+  "name": "__MSG_extensionName__",
+  "version": "1.4.0",
+  "description": "__MSG_extensionDescription__",
   "permissions": [
     "storage",
     "scripting"
@@ -33,6 +34,8 @@
         "https://nthucourseselectiontemplate.pages.dev/*"
       ],
       "js": [
+        "scripts/i18n.js",
+        "scripts/locales/en.js",
         "scripts/icons.js",
         "scripts/prefs.js",
         "scripts/modal.js",

@@ -35,9 +35,26 @@ const colorPalettes = {
     ]
 };
 
-document.addEventListener('DOMContentLoaded', () => {
+// popup.html 裡寫的是中文原文，帶 data-i18n 的換成目前語言。
+// 原文記在元素上，切換語言時才能從中文重新翻，而不是拿上一次的譯文去查
+function renderStaticTexts() {
+    document.documentElement.lang = NthuI18n.language;
+    document.querySelectorAll('[data-i18n]').forEach(element => {
+        element.dataset.i18n ||= element.innerHTML;
+        element.innerHTML = t(element.dataset.i18n);
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach(element => {
+        element.dataset.i18nTitle ||= element.title;
+        element.title = t(element.dataset.i18nTitle);
+    });
     // 版本號以 manifest 為準，改版時不必再回來改這裡
-    document.getElementById('app-version').textContent = `版本 ${chrome.runtime.getManifest().version}`;
+    document.getElementById('app-version').textContent =
+        t('版本 {version}', { version: chrome.runtime.getManifest().version });
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    await NthuI18n.load();
+    renderStaticTexts();
 
     // --- 頁面元素 ---
     const wrapper = document.querySelector('.popup-wrapper');
@@ -49,6 +66,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- 設定區塊元素 ---
     // 衝堂與框架比例已移至選課頁面上的「偏好設定」視窗
     const colorThemeSelect = document.getElementById('color-theme');
+    const languageSelect = document.getElementById('ui-language');
     
     // --- 課表區塊元素 ---
     const scheduleContainer = document.getElementById('schedule-container');
@@ -67,12 +85,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const toggleWeekendBtn = document.getElementById('toggle-weekend-btn');
+    const renderWeekendButton = () => {
+        toggleWeekendBtn.textContent = weekendVisible ? t('隱藏週末') : t('顯示週末');
+    };
     toggleWeekendBtn.addEventListener('click', () => {
         const wrapper = document.querySelector('.schedule-wrapper');
         if (wrapper) {
-            wrapper.classList.toggle('weekend-visible');
-            const isVisible = wrapper.classList.contains('weekend-visible');
-            toggleWeekendBtn.textContent = isVisible ? '隱藏週末' : '顯示週末';
+            weekendVisible = wrapper.classList.toggle('weekend-visible');
+            renderWeekendButton();
         }
     });
 
@@ -86,7 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // 渲染後立即檢查時間並高亮
                 highlightCurrentTime();
             } else {
-                scheduleContainer.innerHTML = '<p class="no-schedule-msg">尚未儲存課表。請至清大選課結果頁面點擊「儲存課表」按鈕。</p>';
+                scheduleContainer.innerHTML = `<p class="no-schedule-msg">${t('尚未儲存課表。請至清大選課結果頁面點擊「儲存課表」按鈕。')}</p>`;
             }
         });
     }
@@ -104,9 +124,22 @@ document.addEventListener('DOMContentLoaded', () => {
         chrome.storage.sync.set({ colorTheme: colorThemeSelect.value });
     });
 
+    // 4. 介面語言，和選課頁「偏好設定」裡的是同一項
+    languageSelect.value = (await NthuCoursePrefs.load()).uiLanguage;
+    languageSelect.addEventListener('change', async () => {
+        await NthuCoursePrefs.set('uiLanguage', languageSelect.value);
+        await NthuI18n.load();
+        renderStaticTexts();
+        renderWeekendButton();
+        // 課表在返回時會重畫，這裡不用處理
+    });
+
     // 【新增】啟動定時器，每分鐘檢查一次目前時間
     setInterval(highlightCurrentTime, 60000);
 });
+
+// 週末欄是否展開；課表重畫時要還原，不能從按鈕文字判斷（文字會隨語言變）
+let weekendVisible = false;
 
 // 【輔助函數】將選課系統的節次代碼轉換為 CSS Grid 的行號
 function timeSlotToGridRow(slotCode) {
@@ -138,7 +171,7 @@ function highlightCurrentTime() {
         breakIndicator = document.createElement('div');
         breakIndicator.id = 'break-time-indicator';
         breakIndicator.className = 'break-time-indicator';
-        breakIndicator.innerHTML = '<span>下課時間</span>';
+        breakIndicator.innerHTML = `<span>${t('下課時間')}</span>`;
         courseLayer.appendChild(breakIndicator);
     }
 
@@ -189,6 +222,10 @@ function highlightCurrentTime() {
 
     // --- 更新 UI 顯示 ---
 
+    // 今天是週末時，標示要跟著週末欄位一起隱藏
+    overlay.classList.toggle('weekend', gridCol > 6);
+    breakIndicator.classList.toggle('weekend', gridCol > 6);
+
     // 1. 設定上課 Overlay
     if (isClassTime && currentSlotGridRow > 1) {
         overlay.style.display = 'block';
@@ -222,8 +259,7 @@ function renderSchedule(courses, container, theme = 'default') {
     const scheduleWrapper = document.createElement('div');
     scheduleWrapper.className = 'schedule-wrapper';
     
-    const toggleBtn = document.getElementById('toggle-weekend-btn');
-    if (toggleBtn && toggleBtn.textContent === '隱藏週末') {
+    if (weekendVisible) {
         scheduleWrapper.classList.add('weekend-visible');
     }
 
@@ -232,7 +268,9 @@ function renderSchedule(courses, container, theme = 'default') {
     
     // ... (產生 gridHTML 的部分保持不變) ...
     let gridHTML = '<div class="grid-cell empty-corner"></div>';
-    const daysOfWeek = ['一', '二', '三', '四', '五', '六', '日'];
+    const daysOfWeek = NthuI18n.isEnglish
+        ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+        : ['一', '二', '三', '四', '五', '六', '日'];
     daysOfWeek.forEach(day => gridHTML += `<div class="grid-cell day-label">${day}</div>`);
     const timeLabels = ['1', '2', '3', '4', 'n', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd'];
     timeLabels.forEach(slotCode => {
@@ -287,9 +325,10 @@ function renderSchedule(courses, container, theme = 'default') {
                     const courseBlock = document.createElement('div');
                     
                     courseBlock.className = `course-block ${(!customColor && course.isGe) ? 'ge' : ''}`;
+                    courseBlock.classList.toggle('weekend', parseInt(day) > 5);
                     courseBlock.style.gridColumn = `${parseInt(day) + 1}`;
                     courseBlock.style.gridRow = `${startSlot + 1} / span ${endSlot - startSlot + 1}`;
-                    courseBlock.title = `${course.name} (${course.id})`;
+                    courseBlock.title = `${NthuI18n.courseName(course)} (${course.id})`;
                     
                     if (customColor) {
                         courseBlock.style.backgroundColor = customColor;
@@ -301,7 +340,7 @@ function renderSchedule(courses, container, theme = 'default') {
                     const textColorStyle = customColor ? 'color:#333' : '';
                     const subTextColorStyle = customColor ? 'color:rgba(0,0,0,0.6)' : '';
 
-                    courseBlock.innerHTML = `<strong style="${textColorStyle}">${course.name}</strong><span style="${subTextColorStyle}">${course.id}</span>`;
+                    courseBlock.innerHTML = `<strong style="${textColorStyle}">${NthuI18n.courseName(course)}</strong><span style="${subTextColorStyle}">${course.id}</span>`;
                     
                     courseLayer.appendChild(courseBlock);
                     

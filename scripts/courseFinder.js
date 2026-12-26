@@ -137,6 +137,34 @@ const NthuCourseFinder = {
         return type === 'ge' ? course.geCategory === value : course.dept === value;
     },
 
+    // geCategory 是比對用的資料值（「核心通識1」「人文學領域」），只在顯示時翻譯
+    geCategoryText(category) {
+        const core = category.match(/^核心通識(\d)$/);
+        if (core) return t('核心通識{number}', { number: core[1] });
+        const names = {
+            自然科學領域: t('自然科學領域'),
+            社會科學領域: t('社會科學領域'),
+            人文學領域: t('人文學領域')
+        };
+        return names[category] || category;
+    },
+
+    // 選課頁的系所選單有「CS 資工系 Department of Computer Science」和「資工系(CS)」兩種寫法，
+    // 英文介面只留最後面的英文，沒有英文的就用原文
+    deptText(dept) {
+        const name = this._context.deptNames.get(dept) || '';
+        if (!NthuI18n.isEnglish) return `${dept} ${name}`;
+        const english = name.match(/[\u3400-\u9fff]\S*\s+([^\u3400-\u9fff]*[a-z][^\u3400-\u9fff]*)$/i);
+        return `${dept} ${english ? english[1] : name}`;
+    },
+
+    // 已選課表可能只有中文課名，英文介面用科號到全校資料裡找英文名
+    enrolledName({ id, name, nameEn }) {
+        const courseId = NthuCourseParser.normalizeCourseId(id);
+        const official = this._data.courses.find(course => course.id === courseId);
+        return NthuI18n.courseName({ name, nameEn: nameEn || official?.nameEn });
+    },
+
     // --- 視窗 -------------------------------------------------------------
 
     /**
@@ -167,24 +195,24 @@ const NthuCourseFinder = {
             `${originRect.left + originRect.width / 2}px ${originRect.top + originRect.height / 2}px`;
         content.innerHTML = `
             <div class="modal-header">
-                <h2>${NthuIcons.svg('search', 18)}全校找課</h2>
+                <h2>${NthuIcons.svg('search', 18)}${t('全校找課')}</h2>
                 <div class="course-finder-summary" role="status"></div>
-                <button type="button" class="syllabus-ai-action" data-action="clear">清除條件</button>
+                <button type="button" class="syllabus-ai-action" data-action="clear">${t('清除條件')}</button>
                 <button id="nthu-helper-modal-close">&times;</button>
             </div>
             <div class="course-finder-body">
                 <div class="course-finder-grid">${NthuCourseHelperUI.createTimeGrid()}</div>
                 <div class="course-finder-main">
                     <div class="grade-stats-controls">
-                        <input type="text" class="grade-stats-keyword" data-field="keyword" placeholder="課名、教師或科號">
-                        <label title="在課程大綱全文裡找關鍵字。第一次使用會下載約 4 MB 的資料，比對在你的電腦上進行"><input type="checkbox" data-field="inSyllabus"> 也搜尋大綱</label>
+                        <input type="text" class="grade-stats-keyword" data-field="keyword" placeholder="${t('課名、教師或科號')}">
+                        <label title="${t('在課程大綱全文裡找關鍵字。第一次使用會下載約 4 MB 的資料，比對在你的電腦上進行')}"><input type="checkbox" data-field="inSyllabus"> ${t('也搜尋大綱')}</label>
                         <select data-field="unit"></select>
-                        <select data-field="level" title="依課號判斷：1～4 開頭是大學部，5 以上是研究所">
-                            <option value="">大學部＋研究所</option>
-                            <option value="undergraduate">大學部</option>
-                            <option value="graduate">研究所</option>
+                        <select data-field="level" title="${t('依課號判斷：1～4 開頭是大學部，5 以上是研究所')}">
+                            <option value="">${t('大學部＋研究所')}</option>
+                            <option value="undergraduate">${t('大學部')}</option>
+                            <option value="graduate">${t('研究所')}</option>
                         </select>
-                        <label><input type="checkbox" data-field="hideClash"> 隱藏衝堂</label>
+                        <label><input type="checkbox" data-field="hideClash"> ${t('隱藏衝堂')}</label>
                     </div>
                     <div class="course-finder-results"></div>
                 </div>
@@ -221,7 +249,7 @@ const NthuCourseFinder = {
             this.refresh();
         } catch (error) {
             console.error('讀取全校課程失敗：', error);
-            this.showMessage(`讀取全校課程失敗：${error.message}。請關掉這個視窗再開一次。`, true);
+            this.showMessage(t('讀取全校課程失敗：{error}。請關掉這個視窗再開一次。', { error: error.message }), true);
         }
     },
 
@@ -242,12 +270,12 @@ const NthuCourseFinder = {
             const slot = label.textContent;
             label.innerHTML = `<b>${slot}</b> ${this.START_TIMES[slot]}`;
             label.dataset.slot = slot;
-            label.title = '選取整排';
+            label.title = t('選取整排');
         });
         grid.querySelectorAll('.time-header div').forEach((header, day) => {
             if (!day) return; // 左上角的空格
             header.dataset.day = day;
-            header.title = '選取整天';
+            header.title = t('選取整天');
         });
 
         const commit = () => this.update({
@@ -332,17 +360,19 @@ const NthuCourseFinder = {
         this.renderUnitOptions(content.querySelector('select[data-field="unit"]'), matches);
 
         if (!slots.length && !keywords.length && !unit) {
-            this.showMessage('在左邊點選或拖曳想上課的時段，或是輸入關鍵字、挑開課單位，就會列出全校符合的課。');
+            this.showMessage(t('在左邊點選或拖曳想上課的時段，或是輸入關鍵字、挑開課單位，就會列出全校符合的課。'));
             return;
         }
         if (!this._data) {
-            this.showMessage('正在讀取全校課程…');
+            this.showMessage(t('正在讀取全校課程…'));
             return;
         }
 
         const shown = matches.filter(({ course }) => this.matchesUnit(course, unit));
-        summary.textContent = `${slots.length ? `已選 ${slots.length} 節，` : ''}找到 ${shown.length} 門課`;
-        const emptyMessage = this._syllabus?.status === 'loading' ? '' : this.messageHTML('沒有符合條件的課。');
+        summary.textContent = slots.length
+            ? t('已選 {slots} 節，找到 {count} 門課', { slots: slots.length, count: shown.length })
+            : t('找到 {count} 門課', { count: shown.length });
+        const emptyMessage = this._syllabus?.status === 'loading' ? '' : this.messageHTML(t('沒有符合條件的課。'));
         content.querySelector('.course-finder-results').innerHTML =
             this.noticesHTML() + (shown.length ? this.tableHTML(shown) : emptyMessage);
     },
@@ -355,17 +385,17 @@ const NthuCourseFinder = {
 
         const { term } = this._context;
         if (term && term !== this._data.term) {
-            notices.push(notice(`官方資料目前是 ${this._data.term} 學期，和這一頁的 ${term} 不同，結果僅供參考。`, true));
+            notices.push(notice(t('官方資料目前是 {dataTerm} 學期，和這一頁的 {term} 不同，結果僅供參考。', { dataTerm: this._data.term, term }), true));
         }
         if (this._syllabus?.status === 'loading') {
-            notices.push(notice('正在搜尋大綱內容…第一次使用要先下載約 4 MB 的資料。'));
+            notices.push(notice(t('正在搜尋大綱內容…第一次使用要先下載約 4 MB 的資料。')));
         }
         if (this._syllabus?.status === 'error') {
-            notices.push(notice(`大綱搜尋失敗：${this._syllabus.error}目前只列出課名、教師或科號符合的課。`, true));
+            notices.push(notice(t('大綱搜尋失敗：{error}目前只列出課名、教師或科號符合的課。', { error: this._syllabus.error }), true));
         }
         // 清大的大綱範本有「AI 使用規則」欄位，搜 AI 幾乎每門課都會中
         if (this._syllabus && this.keywords().includes('ai')) {
-            notices.push(notice('大綱範本本來就有「AI 使用規則」一欄，搜尋「AI」會找到很多不相關的課，建議改用「人工智慧」。'));
+            notices.push(notice(t('大綱範本本來就有「AI 使用規則」一欄，搜尋「AI」會找到很多不相關的課，建議改用「人工智慧」。')));
         }
         return notices.join('');
     },
@@ -376,22 +406,24 @@ const NthuCourseFinder = {
         const section = (title, whole) => {
             const total = shown.filter(match => match.whole === whole).length;
             const body = rows(page.filter(match => match.whole === whole));
-            return body && `<tbody><tr class="course-finder-section"><th colspan="7">${title}（${total}）</th></tr>${body}</tbody>`;
+            return body && `<tbody><tr class="course-finder-section"><th colspan="7">${t('{label}（{count}）', { label: title, count: total })}</th></tr>${body}</tbody>`;
         };
         const updated = this._syllabus?.updatedAt ? new Date(this._syllabus.updatedAt) : null;
         return `
             <table class="grade-stats-table">
-                <thead><tr><th>時間</th><th>課程</th><th>教師</th><th>教室</th><th>學分</th><th>人限</th><th></th></tr></thead>
+                <thead><tr><th>${t('時間')}</th><th>${t('課程')}</th><th>${t('教師')}</th><th>${t('教室')}</th><th>${t('學分')}</th><th>${t('人限')}</th><th></th></tr></thead>
                 ${this._query.slots.length
-                    ? section('整堂都在選取的時段內', true) + section('有一部分在選取的時段外', false)
+                    ? section(t('整堂都在選取的時段內'), true) + section(t('有一部分在選取的時段外'), false)
                     : `<tbody>${rows(page)}</tbody>`}
             </table>
             ${shown.length > page.length
-                ? `<button type="button" class="syllabus-ai-action course-finder-more" data-action="more">再顯示 ${Math.min(this.PAGE_SIZE, shown.length - page.length)} 門</button>`
+                ? `<button type="button" class="syllabus-ai-action course-finder-more" data-action="more">${t('再顯示 {count} 門', { count: Math.min(this.PAGE_SIZE, shown.length - page.length) })}</button>`
                 : ''}
             <div class="grade-stats-hint">
-                課程資料來源：校方開放資料，每天更新。停開的課，以及華語中心等不在開放資料裡的課不會列出${this._query.slots.length ? '，沒寫上課時間的課也不會' : ''}。
-                ${updated ? `大綱來源：${NthuCourseModal.ARCHIVE_SOURCE}，更新於 ${updated.getMonth() + 1}/${updated.getDate()}。` : ''}
+                ${this._query.slots.length
+                    ? t('課程資料來源：校方開放資料，每天更新。停開的課，以及華語中心等不在開放資料裡的課不會列出，沒寫上課時間的課也不會。')
+                    : t('課程資料來源：校方開放資料，每天更新。停開的課，以及華語中心等不在開放資料裡的課不會列出。')}
+                ${updated ? t('大綱來源：{source}，更新於 {date}。', { source: NthuCourseModal.ARCHIVE_SOURCE, date: `${updated.getMonth() + 1}/${updated.getDate()}` }) : ''}
             </div>`;
     },
 
@@ -403,12 +435,12 @@ const NthuCourseFinder = {
             return selected.has(`${day}-${slot}`) ? `<b>${code}</b>` : code;
         }).join('');
         const tags = [
-            taken ? '<span class="taken">已選</span>' : '',
-            clash ? `<span class="clash">與「${esc(clash.name)}」衝堂</span>` : '',
-            course.geCategory ? `<span>${esc(course.geCategory)}</span>` : '',
+            taken ? `<span class="taken">${t('已選')}</span>` : '',
+            clash ? `<span class="clash">${t('與「{name}」衝堂', { name: esc(this.enrolledName(clash)) })}</span>` : '',
+            course.geCategory ? `<span>${esc(this.geCategoryText(course.geCategory))}</span>` : '',
             course.isXClass ? '<span>X-Class</span>' : '',
-            course.noExtra ? '<span>不可加簽</span>' : '',
-            course.prereq ? `<span title="${esc(course.prereq)}">有擋修</span>` : ''
+            course.noExtra ? `<span>${t('不可加簽')}</span>` : '',
+            course.prereq ? `<span title="${esc(NthuOpenData.prereqText(course))}">${t('有擋修')}</span>` : ''
         ].join('');
         const snippets = (syllabus?.snippets || [])
             .map(({ before, hit, after }) => `<span>${esc(before)}<mark>${esc(hit)}</mark>${esc(after)}</span>`)
@@ -416,15 +448,15 @@ const NthuCourseFinder = {
         return `
             <tr${snippets && ' class="has-snippets"'}>
                 <td class="time">${time}</td>
-                <td><b>${esc(course.name)}</b> <span class="code">${esc(course.rawId)}</span>
+                <td><b>${esc(NthuI18n.courseName(course))}</b> <span class="code">${esc(course.rawId)}</span>
                     ${tags && `<div class="nthu-helper-flags">${tags}</div>`}</td>
-                <td>${esc(course.teacher)}</td>
+                <td>${esc(NthuI18n.isEnglish ? course.teacherEn : course.teacher)}</td>
                 <td>${esc(course.room)}</td>
                 <td>${esc(course.credit)}</td>
                 <td>${esc(course.limit)}</td>
                 <td class="actions">
-                    ${this._context.deptNames.has(course.dept) ? `<button type="button" class="syllabus-ai-action" data-action="goto" data-id="${esc(course.id)}">前往加選</button>` : ''}
-                    <button type="button" class="syllabus-ai-action" data-action="syllabus" data-id="${esc(course.id)}">大綱</button>
+                    ${this._context.deptNames.has(course.dept) ? `<button type="button" class="syllabus-ai-action" data-action="goto" data-id="${esc(course.id)}">${t('前往加選')}</button>` : ''}
+                    <button type="button" class="syllabus-ai-action" data-action="syllabus" data-id="${esc(course.id)}">${t('大綱')}</button>
                 </td>
             </tr>
             ${snippets && `<tr class="course-finder-snippets"><td colspan="7"><div>${snippets}</div></td></tr>`}`;
@@ -445,21 +477,28 @@ const NthuCourseFinder = {
         // 目前選的單位沒有符合的課時也要留著，否則選單會自己跳回「全部」
         if (unit && !counts.has(unit)) counts.set(unit, 0);
 
-        // 資料還沒讀到時不寫門數，免得「（0）」看起來像沒有課
-        const option = (value, label, count, code = '') =>
-            `<option value="${value}" data-code="${code}">${NthuCourseModal.escapeHtml(label)}${this._data ? `（${count}）` : ''}</option>`;
+        // 資料還沒讀到時不寫門數，免得「（0）」看起來像沒有課。
+        // keywords 是中文原名：英文介面的選項只有英文，留著才能照樣用中文搜尋
+        const option = (value, label, count, keywords, code = '') => {
+            const text = this._data ? t('{label}（{count}）', { label, count }) : label;
+            const esc = (raw) => NthuCourseModal.escapeHtml(raw);
+            return `<option value="${value}" data-code="${code}" data-keywords="${esc(keywords)}">${esc(text)}</option>`;
+        };
         const optionsOf = (prefix, toOption) => [...counts.keys()]
             .filter(value => value.startsWith(prefix))
             .sort()
             .map(value => toOption(value, value.slice(prefix.length)))
             .join('');
         select.innerHTML = `
-            ${option('', '全部開課單位', matches.length)}
-            ${option('ge', '所有通識課', counts.get('ge') || 0)}
-            ${optionsOf('ge:', (value, category) => // 「人文學領域」這類名稱沒有通識兩個字，補上才搜得到
-                option(value, category.includes('通識') ? category : `通識 ${category}`, counts.get(value)))}
+            ${option('', t('全部開課單位'), matches.length, '全部開課單位')}
+            ${option('ge', t('所有通識課'), counts.get('ge') || 0, '所有通識課')}
+            ${optionsOf('ge:', (value, category) => { // 「人文學領域」這類名稱沒有通識兩個字，補上才搜得到
+                const name = this.geCategoryText(category);
+                const label = category.includes('通識') ? name : t('通識 {category}', { category: name });
+                return option(value, label, counts.get(value), `通識 ${category}`);
+            })}
             ${optionsOf('dept:', (value, dept) =>
-                option(value, `${dept} ${this._context.deptNames.get(dept) || ''}`, counts.get(value), dept))}
+                option(value, this.deptText(dept), counts.get(value), this._context.deptNames.get(dept) || '', dept))}
         `;
         select.value = unit;
         this._syncUnitSelect();

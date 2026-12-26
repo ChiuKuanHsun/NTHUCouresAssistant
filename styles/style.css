@@ -37,6 +37,7 @@
     cursor: pointer;
     margin-left: 10px;
     margin-bottom: 5px;
+    white-space: nowrap; /* 視窗窄時不要拆成一字一行 */
 }
 
 /* 目前顯示幾門課：面板收合時也看得到 */
@@ -2111,4 +2112,29 @@ h2 > .nthu-icon,
 #more_info_link {
     font-size: 12px;
     color: #777;
+}
+
+/* --- 英文介面的版面微調（class 由 content.js 加在 body 上），中文版面不受影響 --- */
+/* 星期縮寫有三個字母，欄寬只有 35px，字縮小才不會黏在一起 */
+.nthu-helper-en .nthu-helper-time-grid .time-header div {
+    font-size: 13px;
+}
+/* 勾選框和它的文字不要被拆到兩行 */
+.nthu-helper-en .filter-options label,
+.nthu-helper-en .delete-all-btn {
+    white-space: nowrap;
+}
+/* 暫存清單：Credits 和 Syllabus 按鈕比中文寬，從課名、時間、加選欄挪一點過來 */
+.nthu-helper-en .saved-courses-table th {
+    font-size: 13px;
+}
+.nthu-helper-en .saved-courses-table th:nth-child(2) { width: 20%; }
+.nthu-helper-en .saved-courses-table th:nth-child(4) { width: 7%; }
+.nthu-helper-en .saved-courses-table th:nth-child(5) { width: 11%; }
+.nthu-helper-en .saved-courses-table th:nth-child(6) { width: 14%; }
+.nthu-helper-en .saved-courses-table th:nth-child(7) { width: 15%; }
+/* 成績表的數字欄很窄，表頭單字太長會從中間斷開 */
+.nthu-helper-en .grade-stats-table th.col-count,
+.nthu-helper-en .grade-stats-table th.col-score {
+    font-size: 12px;
 }

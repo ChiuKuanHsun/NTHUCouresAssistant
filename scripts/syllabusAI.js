@@ -134,7 +134,7 @@ const NthuSyllabusAI = {
 
     syllabusUrl(cKey) {
         const token = NthuGradeStats.getAcixstore();
-        if (!token) throw new Error('找不到登入憑證（ACIXSTORE），請重新整理選課頁面。');
+        if (!token) throw new Error(t('找不到登入憑證（ACIXSTORE），請重新整理選課頁面。'));
         return `${this.SYLLABUS_URL}?ACIXSTORE=${encodeURIComponent(token)}&c_key=${encodeURIComponent(cKey)}`;
     },
 
@@ -143,9 +143,9 @@ const NthuSyllabusAI = {
         try {
             response = await fetch(this.syllabusUrl(cKey));
         } catch (error) {
-            throw new Error('連線課程大綱頁失敗，請確認網路狀態。');
+            throw new Error(t('連線課程大綱頁失敗，請確認網路狀態。'));
         }
-        if (!response.ok) throw new Error(`讀取課程大綱失敗（HTTP ${response.status}）。`);
+        if (!response.ok) throw new Error(t('讀取課程大綱失敗（HTTP {status}）。', { status: response.status }));
         const html = new TextDecoder('big5').decode(await response.arrayBuffer());
         return new DOMParser().parseFromString(html, 'text/html');
     },
@@ -230,17 +230,17 @@ const NthuSyllabusAI = {
         try {
             response = await fetch(url);
         } catch (error) {
-            throw new Error('下載大綱 PDF 失敗，請確認網路狀態。');
+            throw new Error(t('下載大綱 PDF 失敗，請確認網路狀態。'));
         }
-        if (!response.ok) throw new Error(`下載大綱 PDF 失敗（HTTP ${response.status}）。`);
+        if (!response.ok) throw new Error(t('下載大綱 PDF 失敗（HTTP {status}）。', { status: response.status }));
         const buffer = await response.arrayBuffer();
         if (buffer.byteLength > this.MAX_PDF_BYTES) {
-            throw new Error('大綱 PDF 太大，超過可以送給 Gemini 的上限。');
+            throw new Error(t('大綱 PDF 太大，超過可以送給 Gemini 的上限。'));
         }
         const bytes = new Uint8Array(buffer);
         // 校務系統偶爾會回 HTML（例如登入逾時），先看檔頭
         if (String.fromCharCode(...bytes.slice(0, 5)) !== '%PDF-') {
-            throw new Error('大綱 PDF 內容異常，可能是登入逾時，請重新整理頁面。');
+            throw new Error(t('大綱 PDF 內容異常，可能是登入逾時，請重新整理頁面。'));
         }
         // 分段 btoa：一次餵整份 apply 會爆掉引數上限
         let binary = '';
@@ -311,7 +311,7 @@ const NthuSyllabusAI = {
     // 從 API 回覆挖出 JSON 文字；被安全機制擋掉或截斷時給出看得懂的錯誤
     extractSummary(data) {
         const blockReason = data?.promptFeedback?.blockReason;
-        if (blockReason) throw new Error(`Gemini 拒絕處理這份大綱（${blockReason}）。`);
+        if (blockReason) throw new Error(t('Gemini 拒絕處理這份大綱（{reason}）。', { reason: blockReason }));
 
         const candidate = data?.candidates?.[0];
         const text = (candidate?.content?.parts || [])
@@ -320,7 +320,9 @@ const NthuSyllabusAI = {
             .trim();
         if (!text) {
             const reason = candidate?.finishReason;
-            throw new Error(reason ? `Gemini 沒有回傳內容（${reason}）。` : 'Gemini 沒有回傳內容。');
+            throw new Error(reason
+                ? t('Gemini 沒有回傳內容（{reason}）。', { reason })
+                : t('Gemini 沒有回傳內容。'));
         }
 
         // JSON mode 理論上不會包 code fence，保險起見還是剝一次
@@ -330,9 +332,9 @@ const NthuSyllabusAI = {
             summary = JSON.parse(cleaned);
         } catch (error) {
             if (candidate?.finishReason === 'MAX_TOKENS') {
-                throw new Error('Gemini 回覆被截斷，請按「重新產生」再試一次。');
+                throw new Error(t('Gemini 回覆被截斷，請按「重新產生」再試一次。'));
             }
-            throw new Error('Gemini 回覆不是有效的 JSON，請再試一次。');
+            throw new Error(t('Gemini 回覆不是有效的 JSON，請再試一次。'));
         }
         return this.normalizeSummary(summary);
     },
@@ -428,10 +430,10 @@ const NthuSyllabusAI = {
         onProgress('fetch');
         const parsed = this.parseSyllabusDoc(doc || await this.fetchSyllabusDoc(cKey));
         if (!parsed.id) {
-            throw new Error('讀不到課程大綱內容，可能是登入逾時，請重新整理選課頁面。');
+            throw new Error(t('讀不到課程大綱內容，可能是登入逾時，請重新整理選課頁面。'));
         }
         if (!parsed.pdfUrl && !parsed.outline && !parsed.description) {
-            throw new Error('這門課的大綱是空的，沒有內容可以整理。');
+            throw new Error(t('這門課的大綱是空的，沒有內容可以整理。'));
         }
 
         let pdfBase64 = null;
@@ -447,10 +449,10 @@ const NthuSyllabusAI = {
             response = await chrome.runtime.sendMessage({ type: 'GEMINI_GENERATE', payload: { model, body } });
         } catch (error) {
             // 擴充功能剛更新／重新載入時，舊的內容腳本會連不上 background
-            throw new Error('擴充功能背景程式沒有回應，請重新整理頁面後再試。');
+            throw new Error(t('擴充功能背景程式沒有回應，請重新整理頁面後再試。'));
         }
-        if (!response) throw new Error('擴充功能背景程式沒有回應，請重新整理頁面後再試。');
-        if (!response.ok) throw new Error(response.error || 'Gemini 呼叫失敗。');
+        if (!response) throw new Error(t('擴充功能背景程式沒有回應，請重新整理頁面後再試。'));
+        if (!response.ok) throw new Error(response.error || t('Gemini 呼叫失敗。'));
 
         const summary = this.extractSummary(response.result);
         const entry = {

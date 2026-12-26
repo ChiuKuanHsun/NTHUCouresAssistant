@@ -71,50 +71,50 @@ const NthuCourseModal = {
         const dayMap = { 1: 'M', 2: 'T', 3: 'W', 4: 'R', 5: 'F', 6: 'S', 7: 'U' };
 
         const tableRows = savedCourses.length === 0 
-            ? '<tr><td colspan="8" class="no-saved-courses">尚未暫存任何課程</td></tr>'
+            ? '<tr><td colspan="8" class="no-saved-courses">' + t('尚未暫存任何課程') + '</td></tr>'
             : savedCourses.map((course) => {
-                const formattedTime = (course.time || []).map(t => `${dayMap[t.day] || '?'}${t.slot}`).join(' ');
+                const formattedTime = (course.time || []).map(time => `${dayMap[time.day] || '?'}${time.slot}`).join(' ');
                 // 一律以科號當識別碼，避免移除某一列後其餘列的索引錯位而刪到別的課
                 const courseId = course.id;
                 let addActionCellHTML = '';
                 // 根據課程類型決定是產生「志願序輸入框+按鈕」還是單純的「按鈕」
                 if (course.addActionArgs) {
                     if (course.isGeInput) {
-                        addActionCellHTML = `<input type="text" placeholder="志願序" class="ge-priority-input" data-course-id="${courseId}"><button class="btn2 add-course-btn" data-action="add" data-course-id="${courseId}">加 Add</button>`;
+                        addActionCellHTML = `<input type="text" placeholder="${t('志願序')}" class="ge-priority-input" data-course-id="${courseId}"><button class="btn2 add-course-btn" data-action="add" data-course-id="${courseId}">${t('加 Add')}</button>`;
                     } else {
-                        addActionCellHTML = `<button class="btn2 add-course-btn" data-action="add" data-course-id="${courseId}">加 ADD</button>`;
+                        addActionCellHTML = `<button class="btn2 add-course-btn" data-action="add" data-course-id="${courseId}">${t('加 ADD')}</button>`;
                     }
                 }
                 const syllabusActionCellHTML = course.syllabusActionArgs
-                    ? `<button class="btn2 syllabus-btn" data-action="syllabus" data-course-id="${courseId}">大綱</button>`
-                      + `<button class="btn2 ai-btn" data-action="ai" data-course-id="${courseId}" title="AI 統整課程大綱">${NthuIcons.svg('sparkle', 12)}AI</button>`
+                    ? `<button class="btn2 syllabus-btn" data-action="syllabus" data-course-id="${courseId}">${t('大綱')}</button>`
+                      + `<button class="btn2 ai-btn" data-action="ai" data-course-id="${courseId}" title="${t('AI 統整課程大綱')}">${NthuIcons.svg('sparkle', 12)}AI</button>`
                     : '';
 
                 return `
                     <tr data-course-id="${courseId}">
                         <td>${courseId}</td>
-                        <td>${course.name}</td>
+                        <td>${this.escapeHtml(NthuI18n.courseName(course))}</td>
                         <td>${course.teacher.split('\n')[0]}</td>
                         <td>${course.credit}</td>
                         <td>${formattedTime}</td>
                         <td class="action-cell">${addActionCellHTML}</td>
                         <td class="action-cell">${syllabusActionCellHTML}</td>
-                        <td><button class="remove-btn" data-course-id="${courseId}">移除</button></td>
+                        <td><button class="remove-btn" data-course-id="${courseId}">${t('移除')}</button></td>
                     </tr>
                 `;
             }).join('');
 
         modalContent.innerHTML = `
             <div class="modal-header">
-                <h2>已暫存課程清單</h2>
+                <h2>${t('已暫存課程清單')}</h2>
                 <div class="betage-label">Beta</div>
-                <div class="warning-text">※ 加選功能仍在測試中，可能會有錯誤。</div>
-                <button class="delete-all-btn" id="nthu-helper-delete-all-saved-courses">清空全部</button>
+                <div class="warning-text">${t('※ 加選功能仍在測試中，可能會有錯誤。')}</div>
+                <button class="delete-all-btn" id="nthu-helper-delete-all-saved-courses">${t('清空全部')}</button>
                 <button id="nthu-helper-modal-close">&times;</button>
             </div>
             <div class="modal-body">
                 <table class="saved-courses-table">
-                    <thead><tr><th>科號</th><th>課程名稱</th><th>教師</th><th>學分</th><th>時間</th><th>加選</th><th>大綱</th><th>操作</th></tr></thead>
+                    <thead><tr><th>${t('科號')}</th><th>${t('課程名稱')}</th><th>${t('教師')}</th><th>${t('學分')}</th><th>${t('時間')}</th><th>${t('加選')}</th><th>${t('大綱')}</th><th>${t('操作')}</th></tr></thead>
                     <tbody>${tableRows}</tbody>
                 </table>
             </div>
@@ -166,8 +166,8 @@ const NthuCourseModal = {
         const rows = NthuCoursePrefs.ITEMS.map(item => {
             const text = `
                 <div class="preference-text">
-                    <div class="preference-label">${item.label}</div>
-                    <div class="preference-hint">${item.hint}</div>
+                    <div class="preference-label">${t(item.label)}</div>
+                    <div class="preference-hint">${t(item.hint)}</div>
                 </div>`;
 
             // 分組標題：只是視覺分隔，沒有對應的設定值
@@ -184,7 +184,7 @@ const NthuCourseModal = {
                 const isSecret = item.type === 'secret';
                 const hasSecret = isSecret && !!prefs[item.key];
                 const clear = isSecret
-                    ? `<button type="button" class="preference-clear" title="清除已存的 key" ${hasSecret ? '' : 'hidden'}>${NthuIcons.svg('trash', 15)}</button>`
+                    ? `<button type="button" class="preference-clear" title="${t('清除已存的 key')}" ${hasSecret ? '' : 'hidden'}>${NthuIcons.svg('trash', 15)}</button>`
                     : '';
                 const placeholder = hasSecret
                     ? this.describeSecret(prefs[item.key])
@@ -205,7 +205,7 @@ const NthuCourseModal = {
 
             if (item.type === 'select') {
                 const options = (NthuCoursePrefs[item.options] || [])
-                    .map(option => `<option value="${this.escapeHtml(option.value)}" ${prefs[item.key] === option.value ? 'selected' : ''}>${this.escapeHtml(option.label)}</option>`)
+                    .map(option => `<option value="${this.escapeHtml(option.value)}" ${prefs[item.key] === option.value ? 'selected' : ''}>${this.escapeHtml(t(option.label))}</option>`)
                     .join('');
                 return `
                     <div class="preference-item">
@@ -222,11 +222,11 @@ const NthuCourseModal = {
                     <div class="preference-item preference-item-column">
                         ${text}
                         <div class="preference-range">
-                            <span>${item.minLabel}</span>
+                            <span>${t(item.minLabel)}</span>
                             <input type="range" data-pref-key="${item.key}"
                                    min="${item.min}" max="${item.max}" step="${item.step}"
                                    value="${prefs[item.key]}">
-                            <span>${item.maxLabel}</span>
+                            <span>${t(item.maxLabel)}</span>
                         </div>
                     </div>`;
             }
@@ -243,8 +243,8 @@ const NthuCourseModal = {
 
         modalContent.innerHTML = `
             <div class="modal-header">
-                <h2>偏好設定</h2>
-                <div class="preferences-note">※ 設定的是「預設值」，下次開啟選課頁時套用；不會改變你目前頁面上的篩選狀態。</div>
+                <h2>${t('偏好設定')}</h2>
+                <div class="preferences-note">${t('※ 設定的是「預設值」，下次開啟選課頁時套用；不會改變你目前頁面上的篩選狀態。')}</div>
                 <button id="nthu-helper-modal-close">&times;</button>
             </div>
             <div class="modal-body">
@@ -309,7 +309,7 @@ const NthuCourseModal = {
 
     // 已設定的 API key 只露後 4 碼，讓使用者確認是哪一把、又不把整串放進頁面
     describeSecret(value) {
-        return `已設定 …${String(value).slice(-4)}（貼上新值可更換）`;
+        return t('已設定 …{last4}（貼上新值可更換）', { last4: String(value).slice(-4) });
     },
 
     // 表格內容來自伺服器回傳的 HTML，插進 innerHTML 前一律逃脫
@@ -346,28 +346,28 @@ const NthuCourseModal = {
         modalOverlay.classList.add('opening');
 
         const course = state.course || {};
-        const subtitle = [course.id, course.name, (course.teacher || '').split('\n')[0]]
+        const subtitle = [course.id, NthuI18n.courseName(course), (course.teacher || '').split('\n')[0]]
             .filter(Boolean)
             .join('　');
 
         modalContent.innerHTML = `
             <div class="modal-header">
-                <h2>歷年成績分佈</h2>
+                <h2>${t('歷年成績分佈')}</h2>
                 <div class="grade-stats-subtitle">${this.escapeHtml(subtitle)}</div>
                 <button id="nthu-helper-modal-close">&times;</button>
             </div>
             <div class="grade-stats-controls">
-                <label>學期
+                <label>${t('學期')}
                     <select class="grade-stats-term"></select>
                 </label>
-                <label>查詢方式
+                <label>${t('查詢方式')}
                     <select class="grade-stats-mode">
-                        <option value="course">依課程名稱</option>
-                        <option value="teacher">依教師姓名</option>
+                        <option value="course">${t('依課程名稱')}</option>
+                        <option value="teacher">${t('依教師姓名')}</option>
                     </select>
                 </label>
-                <input type="text" class="grade-stats-keyword" placeholder="查詢關鍵字">
-                <button type="button" class="btn grade-stats-search">查詢</button>
+                <input type="text" class="grade-stats-keyword" placeholder="${t('查詢關鍵字')}">
+                <button type="button" class="btn grade-stats-search">${t('查詢')}</button>
             </div>
             <div class="course-history"></div>
             <div class="modal-body"></div>
@@ -434,8 +434,11 @@ const NthuCourseModal = {
         modalContent.querySelector('.grade-stats-keyword').value = state.keyword;
     },
 
-    // 課務組平台的說明頁，資料來源一律標示並連回去
-    ARCHIVE_SOURCE: '<a href="https://curricul.site.nthu.edu.tw/p/404-1208-318709.php" target="_blank" rel="noopener">課務組課程查詢平台</a>',
+    // 課務組平台的說明頁，資料來源一律標示並連回去。
+    // 寫成 getter 是因為載入時語言還沒讀到，要等用到時才翻譯
+    get ARCHIVE_SOURCE() {
+        return `<a href="https://curricul.site.nthu.edu.tw/p/404-1208-318709.php" target="_blank" rel="noopener">${t('課務組課程查詢平台')}</a>`;
+    },
 
     /**
      * 重畫「歷年開課」那一排。查得到成績的學期是按鈕，其餘只是文字。
@@ -447,38 +450,66 @@ const NthuCourseModal = {
 
         const { status, semesters, error } = state.history;
         if (status === 'loading') {
-            container.innerHTML = '<div class="course-history-summary">歷年開課紀錄讀取中…</div>';
+            container.innerHTML = `<div class="course-history-summary">${t('歷年開課紀錄讀取中…')}</div>`;
             return;
         }
         if (status === 'error') {
-            container.innerHTML = `<div class="course-history-summary">歷年開課紀錄讀取失敗：${this.escapeHtml(error)}</div>`;
+            container.innerHTML = `<div class="course-history-summary">${t('歷年開課紀錄讀取失敗：{error}', { error: this.escapeHtml(error) })}</div>`;
             return;
         }
         if (!semesters.length) {
-            container.innerHTML = `<div class="course-history-summary">108 學年度以來沒有其他學期的開課紀錄。（資料來源：${this.ARCHIVE_SOURCE}）</div>`;
+            container.innerHTML = `<div class="course-history-summary">${t('108 學年度以來沒有其他學期的開課紀錄。（資料來源：{source}）', { source: this.ARCHIVE_SOURCE })}</div>`;
             return;
         }
 
         const taught = semesters.filter(semester => semester.sameTeacher);
         const summary = taught.length
-            ? `108 學年度以來開過 ${semesters.length} 個學期，其中 ${taught.length} 個學期是這位老師，最近一次是 ${taught[0].label}。`
-            : `108 學年度以來開過 ${semesters.length} 個學期，這位老師沒有開過。`;
+            ? t('108 學年度以來開過 {count} 個學期，其中 {taught} 個學期是這位老師，最近一次是 {latest}。（資料來源：{source}）', {
+                count: semesters.length,
+                taught: taught.length,
+                latest: this.escapeHtml(taught[0].label),
+                source: this.ARCHIVE_SOURCE
+            })
+            : t('108 學年度以來開過 {count} 個學期，這位老師沒有開過。（資料來源：{source}）', {
+                count: semesters.length,
+                source: this.ARCHIVE_SOURCE
+            });
 
         const queryable = new Set(state.terms.map(term => term.value));
+        const separator = NthuI18n.isEnglish ? ', ' : '、';
         const items = semesters.map(({ term, label, teachers, sameTeacher }) => {
-            const names = teachers.slice(0, 2).join('、') + (teachers.length > 2 ? ` 等 ${teachers.length} 位` : '');
+            const firstTwo = teachers.slice(0, 2).join(separator);
+            const names = teachers.length > 2
+                ? t('{names} 等 {count} 位', { names: firstTwo, count: teachers.length })
+                : firstTwo;
             const className = [sameTeacher && 'same-teacher', term === state.term && 'current'].filter(Boolean).join(' ');
             const content = `<b>${this.escapeHtml(label)}</b> ${this.escapeHtml(names)}`;
-            const title = this.escapeHtml(teachers.join('、'));
+            const title = this.escapeHtml(teachers.join(separator));
             return queryable.has(term)
-                ? `<button type="button" class="${className}" data-term="${this.escapeHtml(term)}" title="${title}（點擊查詢這個學期的成績）" ${state.loading ? 'disabled' : ''}>${content}</button>`
+                ? `<button type="button" class="${className}" data-term="${this.escapeHtml(term)}" title="${t('{teachers}（點擊查詢這個學期的成績）', { teachers: title })}" ${state.loading ? 'disabled' : ''}>${content}</button>`
                 : `<span class="${className}" title="${title}">${content}</span>`;
         }).join('');
 
         container.innerHTML = `
-            <div class="course-history-summary">${this.escapeHtml(summary)}（資料來源：${this.ARCHIVE_SOURCE}）</div>
+            <div class="course-history-summary">${summary}</div>
             <div class="course-history-list">${items}</div>
         `;
+    },
+
+    // 成績表的表頭來自學校，欄位判斷都靠中文原文，所以只在顯示時換成英文。
+    // 只列 8.4.2 確定有的欄位（見 gradeStats.js 的 flattenHeader），其他照原文顯示
+    gradeHeaderLabel(header) {
+        const labels = {
+            '科號': t('科號'),
+            '科目名稱': t('科目名稱'),
+            '教師': t('教師'),
+            '修課人數': t('修課人數'),
+            '等級制平均': t('等級制平均'),
+            '等級制標準差': t('等級制標準差'),
+            '百分制平均': t('百分制平均'),
+            '百分制標準差': t('百分制標準差')
+        };
+        return labels[header.replace(/\s+/g, '')] || header;
     },
 
     /**
@@ -496,7 +527,7 @@ const NthuCourseModal = {
         this.renderCourseHistory(state);
 
         if (state.loading) {
-            body.innerHTML = '<div class="grade-stats-message">查詢中…</div>';
+            body.innerHTML = `<div class="grade-stats-message">${t('查詢中…')}</div>`;
             return;
         }
         if (state.error) {
@@ -506,7 +537,7 @@ const NthuCourseModal = {
 
         const result = state.result;
         if (!result || !result.rows.length) {
-            body.innerHTML = '<div class="grade-stats-message">這個學期查不到符合的成績資料。</div>';
+            body.innerHTML = `<div class="grade-stats-message">${t('這個學期查不到符合的成績資料。')}</div>`;
             return;
         }
 
@@ -537,7 +568,7 @@ const NthuCourseModal = {
 
         const colsHtml = classes.map(className => `<col${attr(className)}>`).join('');
         const headerHtml = shown
-            .map((index, position) => `<th${attr(classes[position])}>${this.escapeHtml(result.headers[index])}</th>`)
+            .map((index, position) => `<th${attr(classes[position])}>${this.escapeHtml(this.gradeHeaderLabel(result.headers[index]))}</th>`)
             .join('');
         const rowsHtml = result.rows.map((cells, index) => {
             const className = matched.has(index) ? ' class="grade-stats-match"' : '';
@@ -548,8 +579,8 @@ const NthuCourseModal = {
         }).join('');
 
         const hint = matched.size
-            ? `共 ${result.rows.length} 筆，已標出這門課的 ${matched.size} 筆紀錄。`
-            : `共 ${result.rows.length} 筆，這個學期沒有比對到同一位教師的紀錄。`;
+            ? t('共 {count} 筆，已標出這門課的 {matched} 筆紀錄。', { count: result.rows.length, matched: matched.size })
+            : t('共 {count} 筆，這個學期沒有比對到同一位教師的紀錄。', { count: result.rows.length });
 
         // 認得出課名欄時才固定欄寬，由它吸收剩下的空間；
         // 認不出來就交回瀏覽器自動配寬，總比每欄硬切成等寬好
@@ -600,17 +631,17 @@ const NthuCourseModal = {
         modalOverlay.classList.add('opening');
 
         const course = state.course || {};
-        const subtitle = [course.id, course.name, (course.teacher || '').split('\n')[0]]
+        const subtitle = [course.id, NthuI18n.courseName(course), (course.teacher || '').split('\n')[0]]
             .filter(Boolean)
             .join('　');
 
         modalContent.innerHTML = `
             <div class="modal-header">
-                <h2>${NthuIcons.svg('sparkle', 18)}AI 大綱統整</h2>
+                <h2>${NthuIcons.svg('sparkle', 18)}${t('AI 大綱統整')}</h2>
                 <div class="syllabus-ai-subtitle">${this.escapeHtml(subtitle)}</div>
                 <div class="syllabus-ai-header-actions">
-                    ${handlers.onOpenSyllabus ? '<button type="button" class="syllabus-ai-action syllabus-ai-open">開啟原始大綱</button>' : ''}
-                    <button type="button" class="syllabus-ai-action syllabus-ai-regenerate">重新產生</button>
+                    ${handlers.onOpenSyllabus ? `<button type="button" class="syllabus-ai-action syllabus-ai-open">${t('開啟原始大綱')}</button>` : ''}
+                    <button type="button" class="syllabus-ai-action syllabus-ai-regenerate">${t('重新產生')}</button>
                 </div>
                 <button id="nthu-helper-modal-close">&times;</button>
             </div>
@@ -665,18 +696,18 @@ const NthuCourseModal = {
         if (state.status === 'idle') {
             body.innerHTML = `
                 <div class="syllabus-ai-message">
-                    <button type="button" class="syllabus-ai-action syllabus-ai-regenerate">${NthuIcons.svg('sparkle', 14)}產生 AI 摘要</button>
-                    <div class="syllabus-ai-message-hint">會把大綱送給 Gemini 整理，使用你自己的 API 額度。</div>
+                    <button type="button" class="syllabus-ai-action syllabus-ai-regenerate">${NthuIcons.svg('sparkle', 14)}${t('產生 AI 摘要')}</button>
+                    <div class="syllabus-ai-message-hint">${t('會把大綱送給 Gemini 整理，使用你自己的 API 額度。')}</div>
                 </div>`;
             return;
         }
 
         if (state.status === 'loading') {
             const stageText = {
-                fetch: '讀取課程大綱中…',
-                pdf: '下載大綱 PDF 中…',
-                generate: 'Gemini 整理中，通常需要幾秒鐘…'
-            }[state.stage] || '準備中…';
+                fetch: t('讀取課程大綱中…'),
+                pdf: t('下載大綱 PDF 中…'),
+                generate: t('Gemini 整理中，通常需要幾秒鐘…')
+            }[state.stage] || t('準備中…');
             body.innerHTML = `
                 <div class="syllabus-ai-message">
                     <div class="syllabus-ai-spinner"></div>
@@ -690,9 +721,9 @@ const NthuCourseModal = {
             if (message === 'NO_API_KEY') {
                 body.innerHTML = `
                     <div class="syllabus-ai-message">
-                        <div>還沒有設定 Google AI Studio API Key。</div>
-                        <div class="syllabus-ai-message-hint">到 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> 免費建立一組，貼到偏好設定後就能使用。</div>
-                        <button type="button" class="syllabus-ai-action syllabus-ai-go-prefs">前往偏好設定</button>
+                        <div>${t('還沒有設定 Google AI Studio API Key。')}</div>
+                        <div class="syllabus-ai-message-hint">${t('到 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> 免費建立一組，貼到偏好設定後就能使用。')}</div>
+                        <button type="button" class="syllabus-ai-action syllabus-ai-go-prefs">${t('前往偏好設定')}</button>
                     </div>`;
                 return;
             }

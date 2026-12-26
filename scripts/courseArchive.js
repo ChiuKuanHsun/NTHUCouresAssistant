@@ -28,10 +28,10 @@ const CourseArchive = {
         try {
             response = await fetch(`${this.BASE}/${path}`, { credentials: 'omit' });
         } catch (error) {
-            throw new Error('連線課程查詢平台失敗，請確認網路狀態。');
+            throw new Error(t('連線課程查詢平台失敗，請確認網路狀態。'));
         }
         if (response.status === 404) return null;
-        if (!response.ok) throw new Error(`課程查詢平台錯誤（HTTP ${response.status}）。`);
+        if (!response.ok) throw new Error(t('課程查詢平台錯誤（HTTP {status}）。', { status: response.status }));
         return response.json();
     },
 
@@ -101,7 +101,7 @@ const CourseArchive = {
             const semesters = await this.fetchJson('semesters.json') || [];
             // 沒指定學期就用最新的（清單由新到舊）
             info = term ? semesters.find(semester => semester.id === term) : semesters[0];
-            if (!info) throw new Error('課程查詢平台還沒有這個學期的大綱資料。');
+            if (!info) throw new Error(t('課程查詢平台還沒有這個學期的大綱資料。'));
         } catch (error) {
             // 離線時沿用先前下載過的那一份
             const saved = (await cache.keys()).find(request => term && request.url.startsWith(`${fileUrl(term)}?`));
@@ -117,9 +117,9 @@ const CourseArchive = {
             try {
                 response = await fetch(fileUrl(info.id), { cache: 'no-cache', credentials: 'omit' });
             } catch (error) {
-                throw new Error('下載課程大綱資料失敗，請確認網路狀態。');
+                throw new Error(t('下載課程大綱資料失敗，請確認網路狀態。'));
             }
-            if (!response.ok) throw new Error(`下載課程大綱資料失敗（HTTP ${response.status}）。`);
+            if (!response.ok) throw new Error(t('下載課程大綱資料失敗（HTTP {status}）。', { status: response.status }));
             const outdated = await cache.keys();
             try {
                 await cache.put(key, response.clone());
@@ -131,7 +131,7 @@ const CourseArchive = {
         }
 
         const rows = (await response.json())?.docs;
-        if (!Array.isArray(rows)) throw new Error('課程大綱資料的格式和預期不同。');
+        if (!Array.isArray(rows)) throw new Error(t('課程大綱資料的格式和預期不同。'));
         const clean = (value) => String(value || '').normalize('NFKC').replace(/\s+/g, ' ').trim();
         this._index = {
             key,

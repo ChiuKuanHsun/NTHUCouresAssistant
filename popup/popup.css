@@ -1,66 +1,20 @@
 /* popup/popup.css */
-body {
-    width: auto;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-color: #f9f9f9;
-    color: #333;
-    margin: 0;
-    padding: 0;
-}
 
-.container {
-  padding: 15px;
-}
-
-header {
-  text-align: center;
-  border-bottom: 1px solid #ddd;
-  padding-bottom: 10px;
-  margin-bottom: 15px;
-}
-
-h1 {
-  font-size: 1.2em;
-  margin: 0;
-  color: #2c3e50;
-}
-
-.version {
-  font-size: 0.8em;
-  color: #7f8c8d;
-}
-
-.settings h2, .support h2 {
-  font-size: 1em;
-  color: #34495e;
-  margin-top: 0;
-}
-
-.setting-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.support p {
-  font-size: 0.9em;
-}
-
-a {
-  color: #3498db;
-  text-decoration: none;
-}
-
-a:hover {
-  text-decoration: underline;
+/* 外框與按鍵的顏色，主色和選課頁面板相同。課表本身的顏色不用這組，見下方「課表 Grid」 */
+:root {
+    --brand: #3d32a0;
+    --brand-soft: #cfc8ff;
+    --tint: #f3f1fc;
+    --tint-hover: #e4e0f8;
+    --line: #d5cff0;
+    --ink: #2b2550;
 }
 
 body {
     width: auto;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-color: #f9f9f9;
-    color: #333;
+    background-color: var(--tint);
+    color: var(--ink);
     margin: 0;
     padding: 0;
 }
@@ -71,25 +25,38 @@ body {
 
 header {
     text-align: center;
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid var(--line);
     padding-bottom: 10px;
     margin-bottom: 15px;
+}
+
+/* 每一頁最上面的標題列：填滿到視窗邊緣，負邊距抵銷 .page 的內距 */
+.page > header:first-child {
+    margin: -15px -15px 15px;
+    padding: 12px 15px;
+    border-bottom: none;
+    background-color: var(--brand);
+}
+.page > header:first-child h1,
+.page > header:first-child .nav-btn {
+    color: #fff;
 }
 
 h1 {
     font-size: 1.2em;
     margin: 0;
-    color: #2c3e50;
+    color: var(--ink);
 }
 
 .version {
     font-size: 0.8em;
-    color: #7f8c8d;
+    margin: 4px 0 0;
+    color: var(--brand-soft);
 }
 
 .settings h2, .support h2, .schedule-display h2 {
     font-size: 1em;
-    color: #34495e;
+    color: var(--ink);
     margin-top: 0;
     margin-bottom: 15px;
 }
@@ -106,21 +73,27 @@ h1 {
 }
 
 a {
-    color: #3498db;
-    text-decoration: none;
+    color: var(--brand);
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
 
 a:hover {
-    text-decoration: underline;
+    text-decoration-thickness: 2px;
 }
 
 hr {
     border: none;
-    border-top: 1px solid #f0f0f0;
+    border-top: 1px solid var(--line);
     margin: 20px 0;
 }
 
 /* --- 【重構】新的課表 Grid 樣式 --- */
+
+/* 課表維持原本的顏色，不跟著外框的文字色變 */
+#schedule-container {
+    color: #333;
+}
 
 #schedule-container .no-schedule-msg {
     color: #888;
@@ -261,14 +234,14 @@ hr {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--line);
     padding-bottom: 10px;
     margin-bottom: 15px;
 }
 .page-header h1 {
     font-size: 1.2em;
     margin: 0;
-    color: #2c3e50;
+    color: var(--ink);
     text-align: center;
     flex-grow: 1; /* 讓標題佔據中間位置 */
 }
@@ -279,9 +252,28 @@ hr {
     cursor: pointer;
     padding: 5px;
     line-height: 1;
+    border-radius: 6px;
+    color: var(--brand);
+}
+.nav-btn svg {
+    display: block;
 }
 .nav-btn:hover {
-    opacity: 0.7;
+    background-color: var(--tint-hover);
+}
+.page > header:first-child .nav-btn:hover {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+/* 鍵盤操作時的焦點框；深色標題列上要換成淺色才看得到 */
+button:focus-visible,
+select:focus-visible,
+a:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+}
+.page > header:first-child .nav-btn:focus-visible {
+    outline-color: #fff;
 }
 
 /* 讓返回按鈕在左邊，設定按鈕在右邊 */
@@ -311,13 +303,14 @@ hr {
 .weekend-toggle-btn {
     padding: 4px 8px;
     font-size: 12px;
-    border: 1px solid #ccc;
-    background-color: #f0f0f0;
+    border: 1px solid var(--line);
+    background-color: var(--tint);
+    color: var(--brand);
     border-radius: 4px;
     cursor: pointer;
 }
 .weekend-toggle-btn:hover {
-    background-color: #e0e0e0;
+    background-color: var(--tint-hover);
 }
 
 
@@ -345,10 +338,10 @@ hr {
 .grid-cell:nth-child(8n) {  /* 週日 */
     display: none;
 }
-/* 預設隱藏在第7、8欄的課程區塊 */
-.course-block[style*="grid-column: 7;"],
-.course-block[style*="grid-column: 8;"] {
-    display: none;
+/* 週末欄位沒展開時，週末的課程區塊與時間標示一起隱藏。留著的話 grid 會自動多長出欄位，把平日的課擠歪。
+   時間標示的 display 是 JS 寫在 style 上的，要 !important 才蓋得過 */
+.schedule-wrapper:not(.weekend-visible) .weekend {
+    display: none !important;
 }
 
 /* 【新增】當 .weekend-visible class 存在時，顯示週末 */
@@ -356,17 +349,18 @@ hr {
 .schedule-wrapper.weekend-visible .course-layer {
     grid-template-columns: 35px repeat(7, 1fr); /* 展開為7天 */
 }
-.schedule-wrapper.weekend-visible .grid-cell,
-.schedule-wrapper.weekend-visible .course-block {
+.schedule-wrapper.weekend-visible .grid-cell {
     display: flex; /* 恢復顯示 */
 }
 
-select#color-theme {
+.setting-item select {
     padding: 4px;
     border-radius: 4px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--line);
     background-color: #fff;
-    color: #333;
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
 }
 
 /* --- 【新增】當前課堂格子的呼吸燈特效 --- */

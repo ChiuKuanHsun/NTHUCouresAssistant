@@ -17,6 +17,7 @@ const NthuCoursePrefs = {
     SECRET_KEYS: ['geminiApiKey'],
 
     DEFAULTS: {
+        uiLanguage: 'auto',
         defaultHideClash: false,
         defaultAllowGeClash: false,
         defaultAllowXClassClash: false,
@@ -26,21 +27,38 @@ const NthuCoursePrefs = {
         // AI 大綱統整
         geminiApiKey: '',
         aiModel: 'gemini-3.5-flash-lite',
-        aiLanguage: 'zh-TW',
+        aiLanguage: 'auto',
         aiAutoOpen: false,
         aiAutoGenerate: false
     },
 
-    // AI 摘要的回答語言。prompt 欄位是塞進 system instruction 的英文描述。
+    // 介面語言，實際採用哪一種由 i18n.js 的 resolve 決定
+    UI_LANGUAGES: [
+        { value: 'auto', label: '跟瀏覽器語言相同' },
+        { value: 'zh-TW', label: '繁體中文' },
+        { value: 'en', label: 'English' }
+    ],
+
+    // AI 摘要的回答語言。auto 會換成介面語言，見 resolveLanguage。prompt 欄位是塞進 system instruction 的英文描述。
     AI_LANGUAGES: [
+        { value: 'auto', label: '跟介面語言相同' },
         { value: 'zh-TW', label: '繁體中文', prompt: 'Traditional Chinese (繁體中文, Taiwan usage)' },
         { value: 'en', label: 'English', prompt: 'English' },
         { value: 'ja', label: '日本語', prompt: 'Japanese' },
         { value: 'ko', label: '한국어', prompt: 'Korean' }
     ],
 
-    // 供偏好設定視窗渲染用；順序即畫面上的順序
+    // 供偏好設定視窗渲染用；順序即畫面上的順序。
+    // 這裡在載入時就求值，語言還沒讀到，所以只寫中文，由視窗渲染時翻譯
     ITEMS: [
+        {
+            key: 'uiLanguage',
+            type: 'select',
+            // 切錯語言的人也要找得到這一項，所以標題固定雙語
+            label: '介面語言 / Language',
+            hint: '更改後會立刻重新載入選課頁。',
+            options: 'UI_LANGUAGES'
+        },
         {
             key: 'defaultHideClash',
             type: 'toggle',
@@ -177,7 +195,8 @@ const NthuCoursePrefs = {
     },
 
     resolveLanguage(prefs) {
-        return this.AI_LANGUAGES.find(lang => lang.value === prefs.aiLanguage)
-            || this.AI_LANGUAGES[0];
+        const byValue = (value) => this.AI_LANGUAGES.find(lang => lang.value === value);
+        const chosen = byValue(prefs.aiLanguage);
+        return chosen && chosen.prompt ? chosen : byValue(NthuI18n.language);
     }
 };

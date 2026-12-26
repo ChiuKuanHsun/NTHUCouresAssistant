@@ -38,6 +38,7 @@ function toSavedCourse(course) {
     return {
         id: course.id,
         name: course.name,
+        nameEn: course.nameEn, // 英文介面的清單要顯示英文課名；舊版存的資料沒有這欄
         teacher: course.teacher,
         credit: course.credit,
         time: course.time,
@@ -52,7 +53,7 @@ function persistSavedCourses(callback) {
         // 舊版存在 sync 時超過 8KB 會在這裡靜默失敗，導致第 20 筆之後存不進去
         if (chrome.runtime.lastError) {
             console.error('暫存清單儲存失敗：', chrome.runtime.lastError.message);
-            alert('暫存清單儲存失敗：' + chrome.runtime.lastError.message);
+            alert(t('暫存清單儲存失敗：{message}', { message: chrome.runtime.lastError.message }));
         }
         if (callback) callback();
     });
@@ -176,7 +177,7 @@ async function askCourseArchive(type, payload) {
         // 擴充功能剛更新／重新載入時，舊的內容腳本會連不上 background
         response = null;
     }
-    if (!response) throw new Error('擴充功能背景程式沒有回應，請重新整理頁面後再試。');
+    if (!response) throw new Error(t('擴充功能背景程式沒有回應，請重新整理頁面後再試。'));
     if (!response.ok) throw new Error(response.error);
     return response.result;
 }
@@ -242,7 +243,7 @@ function openSavedCoursesModal(buttonRect) {
                 }
                 // 如果移除後清單為空，顯示提示訊息
                 if (savedCourses.length === 0) {
-                    modalBody.innerHTML = '<tr><td colspan="8" class="no-saved-courses">尚未暫存任何課程</td></tr>';
+                    modalBody.innerHTML = `<tr><td colspan="8" class="no-saved-courses">${t('尚未暫存任何課程')}</td></tr>`;
                 }
             }
         });
@@ -277,20 +278,35 @@ function openSavedCoursesModal(buttonRect) {
 }
 
 /**
+ * 重新載入這一頁，讓新的介面語言生效。
+ * 選課頁是 POST 送出來的結果，location.reload() 會跳「確認重新提交表單」，
+ * 所以改成觸發系所選單的 change，由頁面自己重送目前的系所；篩選條件由 NthuFilterState 還原。
+ */
+function reloadPage() {
+    const deptSelect = document.querySelector('select[name="new_dept"]');
+    if (deptSelect) {
+        deptSelect.dispatchEvent(new Event('change'));
+    } else {
+        location.reload();
+    }
+}
+
+/**
  * 開啟偏好設定視窗。標題列的按鈕與 AI 摘要視窗的「前往偏好設定」共用。
  */
 async function openPreferencesModal(originRect) {
     const currentPrefs = await NthuCoursePrefs.load();
     NthuCourseModal.showPreferencesModal(
         currentPrefs,
-        (key, value, committed) => {
+        async (key, value, committed) => {
             // 框架比例是唯一會即時生效的項目，拖曳過程中就跟著動
             if (key === 'framesetRatio') {
                 applyFramesetRatioToTop(value);
             }
-            if (committed) {
-                NthuCoursePrefs.set(key, value);
-            }
+            if (!committed) return;
+            await NthuCoursePrefs.set(key, value);
+            // 要等存好才能重新載入，否則新頁面讀到的還是舊語言
+            if (key === 'uiLanguage') reloadPage();
         },
         originRect
     );
@@ -394,7 +410,7 @@ function injectInstructorEmails() {
         <div class="nthu-helper-instructor">
             <span class="name">${esc(name)}</span>
             ${email
-                ? `<a class="nthu-helper-mail" href="mailto:${esc(email)}" title="寄信給 ${esc(name)}">${NthuIcons.svg('mail', 13)}${esc(email)}</a>`
+                ? `<a class="nthu-helper-mail" href="mailto:${esc(email)}" title="${t('寄信給 {name}', { name: esc(name) })}">${NthuIcons.svg('mail', 13)}${esc(email)}</a>`
                 : ''}
         </div>`).join('');
 
@@ -419,18 +435,18 @@ async function initSyllabusPage() {
     const launcher = document.createElement('button');
     launcher.type = 'button';
     launcher.className = 'nthu-helper-syllabus-ai-launcher';
-    launcher.title = 'AI 統整這份課程大綱';
-    launcher.innerHTML = `${NthuIcons.svg('sparkle', 15)}<span class="label">AI 統整</span><span class="dot"></span>`;
+    launcher.title = t('AI 統整這份課程大綱');
+    launcher.innerHTML = `${NthuIcons.svg('sparkle', 15)}<span class="label">${t('AI 統整')}</span><span class="dot"></span>`;
 
     const drawer = document.createElement('aside');
     // 沿用 .nthu-helper-syllabus-ai-panel：renderSyllabusAIBody 靠這個 class 找到「重新產生」按鈕來鎖
     drawer.className = 'nthu-helper-syllabus-ai-panel nthu-helper-syllabus-ai-drawer';
     drawer.innerHTML = `
         <div class="panel-header">
-            <h2>${NthuIcons.svg('sparkle', 17)}AI 大綱統整</h2>
-            <button type="button" class="syllabus-ai-action syllabus-ai-regenerate">重新產生</button>
-            <button type="button" class="syllabus-ai-action syllabus-ai-prefs">偏好設定</button>
-            <button type="button" class="syllabus-ai-close" title="關閉 (Esc)">&times;</button>
+            <h2>${NthuIcons.svg('sparkle', 17)}${t('AI 大綱統整')}</h2>
+            <button type="button" class="syllabus-ai-action syllabus-ai-regenerate">${t('重新產生')}</button>
+            <button type="button" class="syllabus-ai-action syllabus-ai-prefs">${t('偏好設定')}</button>
+            <button type="button" class="syllabus-ai-close" title="${t('關閉 (Esc)')}">&times;</button>
         </div>
         <div class="panel-body syllabus-ai-body"></div>
     `;
@@ -574,25 +590,29 @@ function executeInPageContext(functionName, argsArray) {
 
 // 頁面載入後執行的主函式
 async function main() {
+    const isSyllabusPage = window.location.pathname.includes('/common/Syllabus/');
+    const deptSelect = document.querySelector('select[name="new_dept"]');
+    const courseTable = document.getElementById('T1');
+    // 這份程式會在每個 frame 執行，但只有「加選」表格和大綱視窗有介面，其他 frame 不必讀語言
+    const hasUI = isSyllabusPage || !!(deptSelect && courseTable);
+
     savedCourses = await loadSavedCourses();
-    const prefs = await NthuCoursePrefs.load();
+    const [prefs] = await Promise.all([
+        NthuCoursePrefs.load(),
+        hasUI ? NthuI18n.load() : null
+    ]);
     if (window.location.href.includes('JH713003.php') || window.location.href.includes('JH761003.php')) {
         if (prefs.framesetRatio) {
             applyFramesetRatio(prefs.framesetRatio);
         }
     }
+    if (!hasUI) return;
+    // 英文通常比中文長，style.css 靠這個 class 只調整英文版面
+    if (NthuI18n.isEnglish) document.body.classList.add('nthu-helper-en');
+
     // 「大綱」按鈕開出來的視窗：嵌入 AI 統整面板後就結束，下面都是課程表格的事
-    if (window.location.pathname.includes('/common/Syllabus/')) {
+    if (isSyllabusPage) {
         initSyllabusPage();
-        return;
-    }
-    // 檢查這是否是「加選」的那個表格
-    const deptSelect = document.querySelector('select[name="new_dept"]');
-    if (!deptSelect) {
-        return;
-    }
-    const courseTable = document.getElementById('T1');
-    if (!courseTable) {
         return;
     }
 
@@ -683,7 +703,7 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
     // 抽成具名函數，讓「預設自動更新即時人數」能直接重用同一段流程
     const refreshLiveCounts = async () => {
         if (refreshBtn) {
-            refreshBtn.textContent = '更新中...';
+            refreshBtn.textContent = t('更新中...');
             refreshBtn.disabled = true;
         }
 
@@ -712,7 +732,7 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
         });
 
         if (refreshBtn) {
-            refreshBtn.textContent = '更新即時人數';
+            refreshBtn.textContent = t('更新即時人數');
             refreshBtn.disabled = false;
         }
     };
@@ -766,7 +786,7 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
     const saveBtnLabel = saveBtn.textContent;
     saveBtn.addEventListener('click', async () => {
         if (!getEnrolledFrame()) {
-            alert('讀不到已選課表，請重新整理頁面後再試。');
+            alert(t('讀不到已選課表，請重新整理頁面後再試。'));
             return;
         }
         try {
@@ -774,12 +794,12 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
             await chrome.storage.sync.set({ 'savedSchedule': readEnrolledCourses() });
         } catch (error) {
             console.error('課表儲存失敗：', error);
-            alert('課表儲存失敗：' + error.message);
+            alert(t('課表儲存失敗：{message}', { message: error.message }));
             return;
         }
         // 按鈕不鎖住，之後加退選完可以再存一次；課表有變動時文字會換回來
-        saveBtn.textContent = '課表已儲存';
-        alert('課表已成功儲存！');
+        saveBtn.textContent = t('課表已儲存');
+        alert(t('課表已成功儲存！'));
     });
 
     // 加退選只會重新載入下方 frame，這一頁不會跟著重載，
@@ -809,7 +829,7 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
     }
     const setPanelOpen = (open) => {
         container.classList.toggle('collapsed', !open);
-        toggleBtn.textContent = open ? '收合' : '展開';
+        toggleBtn.textContent = open ? t('收合') : t('展開');
     };
     toggleBtn.addEventListener('click', (event) => {
         event.preventDefault();
@@ -872,7 +892,7 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
     // --- 時間篩選器的事件 ---
     const setTimeGridOpen = (open) => {
         timeGridContainer.classList.toggle('collapsed', !open);
-        timeGridToggleBtn.textContent = open ? '收合' : '展開';
+        timeGridToggleBtn.textContent = open ? t('收合') : t('展開');
         refreshTimeGridHighlights();
     };
     if (timeGridToggleBtn && timeGridContainer) {
@@ -948,9 +968,13 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
     courseFinderBtn.addEventListener('click', () => {
         NthuCourseFinder.open({
             term,
-            // 選項文字像「資工系(CS  )」，括號裡的代碼不用重複顯示
-            deptNames: new Map([...deptSelect.options].map(option =>
-                [option.value.trim(), option.textContent.replace(/\([A-Z]+\s*\)\s*$/, '').trim()])),
+            // 選項文字在預排系統像「資工系(CS  )」，在加選系統像「CS 資工系 Department of …」，
+            // 找課視窗會自己加上代碼，這裡先拿掉才不會重複
+            deptNames: new Map([...deptSelect.options].map(option => {
+                const code = option.value.trim();
+                const name = option.textContent.replace(/\([A-Z]+\s*\)\s*$/, '').trim();
+                return [code, name.startsWith(`${code} `) ? name.slice(code.length).trim() : name];
+            })),
             hideClash: hideClashCheckbox.checked,
             readEnrolled: readEnrolledCourses,
             readAllowedClash: () => ({
@@ -972,7 +996,7 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
         if (course) {
             NthuCourseHelperUI.locateCourse(course);
         } else {
-            alert(`這個系所的清單裡找不到 ${locate}，課程可能剛異動過。`);
+            alert(t('這個系所的清單裡找不到 {id}，課程可能剛異動過。', { id: locate }));
         }
     }
 

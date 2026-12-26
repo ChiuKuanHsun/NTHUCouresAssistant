@@ -1,0 +1,8 @@
+{
+  "extensionName": {
+    "message": "清大選課助手 NTHU Course Selection Assistant"
+  },
+  "extensionDescription": {
+    "message": "在清華大學選課系統裡依時段、課名、教師或大綱內容找全校的課，並顯示擋修條件、即時人數、歷年成績與課程評價。"
+  }
+}
