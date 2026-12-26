@@ -5,7 +5,7 @@
 //   - 預排系統的已預排課表沒有「備註」欄，也沒有通識類別標籤，
 //     光看頁面判斷不出哪些是 X-Class、哪些是通識課
 //   - 停開、不可加簽、擋修散在限制欄的長文字裡，整理成標籤比較好認
-//   - 全校課程的上課時間，給「依時段找課」用（見 timeFinder.js）
+//   - 全校課程的上課時間，給「全校找課」用（見 courseFinder.js）
 //
 // 整份約 3.3MB，但真正有註記的課只有一小部分，整理過後才存進 storage.local。
 
@@ -115,7 +115,7 @@ const NthuOpenData = {
     },
 
     /**
-     * 把整份課程資料整理成「依時段找課」要用的欄位。
+     * 把整份課程資料整理成「全校找課」要用的欄位。
      * 時間、isGe、isXClass 的格式跟 parseCourseRow 相同，衝堂判斷才能共用。
      */
     buildCourses(rows) {
@@ -146,8 +146,9 @@ const NthuOpenData = {
                 stopped: !!flag.stopped,
                 noExtra: !!flag.noExtra,
                 prereq: flag.prereq,
-                // 英文課名、英文教師名也找得到
-                searchText: [id, row['課程中文名稱'], row['課程英文名稱'], row['授課教師']].join(' ').toLowerCase()
+                // 英文課名、英文教師名也找得到。NFKC 把全形英數轉成半形，「微積分A」才搜得到「微積分Ａ」
+                searchText: [id, row['課程中文名稱'], row['課程英文名稱'], row['授課教師']]
+                    .join(' ').normalize('NFKC').toLowerCase()
             };
         });
     },

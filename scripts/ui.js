@@ -24,7 +24,6 @@ const NthuCourseHelperUI = {
                     <button id="nthu-helper-clear-filters-btn" type="button" hidden>清除篩選</button>
                 </div>
                 <div class="nthu-helper-header-actions">
-                    <button id="nthu-helper-search-syllabus-btn" type="button" class="btn">搜尋大綱內容</button>
                     <button id="nthu-helper-open-prefs-btn" type="button" class="btn">偏好設定</button>
                     <button id="nthu-helper-open-temp-list-btn" type="button" class="btn">開啟暫存課程清單</button>
                     <button id="nthu-helper-save-schedule-btn" type="button" class="btn">儲存課表至擴充功能</button>
@@ -421,7 +420,7 @@ const NthuCourseHelperUI = {
     /**
      * 更新時間格上的已選課程高亮
      * @param {Array<Object>} enrolledCourses
-     * @param {HTMLElement} grid - 篩選面板與「依時段找課」各有一個時間格，要指定是哪一個
+     * @param {HTMLElement} grid - 篩選面板與「全校找課」各有一個時間格，要指定是哪一個
      */
     updateTimeGridHighlights(enrolledCourses, grid) {
         // 先清除所有舊的標記
@@ -535,13 +534,13 @@ const NthuCourseHelperUI = {
         return button;
     },
 
-    // 建立浮動的「依時段找課」按鈕
-    createTimeFinderButton() {
+    // 建立浮動的「全校找課」按鈕
+    createCourseFinderButton() {
         const button = document.createElement('button');
-        button.id = 'nthu-helper-time-finder-btn';
+        button.id = 'nthu-helper-course-finder-btn';
         button.type = 'button';
-        button.title = '依時段找課：查全校在某個時段有哪些課';
-        button.innerHTML = NthuIcons.svg('clock', 24);
+        button.title = '全校找課：依時段、課名、教師或大綱內容查全校的課';
+        button.innerHTML = NthuIcons.svg('search', 24);
         return button;
     },
 

@@ -442,16 +442,16 @@ input:checked + .slider:before {
   background-color: #e0e0e0;
 }
 /* 拖曳中：關掉 hover 與過渡，讓框選範圍即時反映，不會被單格 hover 顏色干擾 */
-:is(.nthu-helper-time-grid, .time-finder-grid).drag-selecting .time-slot {
+:is(.nthu-helper-time-grid, .course-finder-grid).drag-selecting .time-slot {
   transition: none;
 }
-:is(.nthu-helper-time-grid, .time-finder-grid).drag-selecting .time-slot:hover {
+:is(.nthu-helper-time-grid, .course-finder-grid).drag-selecting .time-slot:hover {
   background-color: #f0f0f0;
 }
-:is(.nthu-helper-time-grid, .time-finder-grid).drag-selecting .time-slot.enrolled-slot-normal:hover {
+:is(.nthu-helper-time-grid, .course-finder-grid).drag-selecting .time-slot.enrolled-slot-normal:hover {
   background-color: #ffdddd;
 }
-:is(.nthu-helper-time-grid, .time-finder-grid).drag-selecting .time-slot.enrolled-slot-ge:hover {
+:is(.nthu-helper-time-grid, .course-finder-grid).drag-selecting .time-slot.enrolled-slot-ge:hover {
   background-color: #fffacd;
 }
 .time-slot.selected {
@@ -695,7 +695,6 @@ body.nthu-helper-has-floating {
 /* 標題列右側的按鈕共用同一組樣式（原本是每個 ID 各寫一份完全相同的規則）。
    間距交給 .nthu-helper-header-actions 的 gap 處理，不再用 margin-left: auto，
    否則在 flex 容器裡每顆都吃到 auto 會把按鈕彼此推開。 */
-#nthu-helper-search-syllabus-btn,
 #nthu-helper-open-prefs-btn,
 #nthu-helper-open-temp-list-btn,
 #nthu-helper-save-schedule-btn,
@@ -772,9 +771,9 @@ body.nthu-helper-has-floating {
   }
 }
 
-/* --- 浮動按鈕：查看暫存、依時段找課 --- */
+/* --- 浮動按鈕：查看暫存、全校找課 --- */
 #nthu-helper-saved-list-btn,
-#nthu-helper-time-finder-btn {
+#nthu-helper-course-finder-btn {
   position: fixed;
   bottom: 60px; /* 疊在「回到最上方」的上面；放左邊會蓋住「加選」按鈕 */
   right: 8px;
@@ -795,11 +794,11 @@ body.nthu-helper-has-floating {
   transition: background-color 0.3s ease;
 }
 
-#nthu-helper-time-finder-btn {
+#nthu-helper-course-finder-btn {
   bottom: 112px; /* 疊在「查看暫存」的上面 */
   background-color: #3d32a0;
 }
-#nthu-helper-time-finder-btn:hover {
+#nthu-helper-course-finder-btn:hover {
   background-color: #5246c2;
 }
 
@@ -974,15 +973,13 @@ body.nthu-helper-has-floating {
 .saved-courses-table th:nth-child(8),
 .saved-courses-table td:nth-child(8) { width: 10%; text-align: center; }
 /* --- 歷年成績分佈 Modal 樣式 --- */
-#nthu-helper-modal-content.grade-stats-modal,
-#nthu-helper-modal-content.syllabus-search-modal {
+#nthu-helper-modal-content.grade-stats-modal {
     width: 92%;
     max-width: 1100px;
     height: auto;
     max-height: 85vh;
 }
-.grade-stats-modal .modal-header,
-.syllabus-search-modal .modal-header {
+.grade-stats-modal .modal-header {
     gap: 10px;
 }
 .grade-stats-subtitle {
@@ -1133,87 +1130,39 @@ body.nthu-helper-has-floating {
     cursor: wait;
 }
 
-/* --- 搜尋大綱內容 Modal（外框與控制列沿用成績視窗的樣式） --- */
-.syllabus-search-modal .modal-header h2 {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-}
-.syllabus-search-results {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-.syllabus-search-results li {
-    padding: 8px 0;
-    border-top: 1px solid #eee;
-    font-size: 14px;
-}
-.syllabus-search-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 12px;
-}
-.syllabus-search-title .code {
-    color: #666;
-    font-size: 13px;
-}
-.syllabus-search-title .actions {
-    display: flex;
-    gap: 5px;
-    margin-left: auto;
-}
-.syllabus-search-title .syllabus-ai-action {
-    padding: 2px 8px;
-    font-size: 12px;
-}
-.syllabus-search-results p {
-    margin: 4px 0 0;
-    color: #555;
-    font-size: 13px;
-    line-height: 1.5;
-    word-break: break-word;
-}
-.syllabus-search-results mark {
-    background: #fff3bf;
-    color: inherit;
-    font-weight: bold;
-}
-
-/* --- 依時段找課 Modal --- */
+/* --- 全校找課 Modal --- */
 /* 上方 frame 預設只有 350px 高，時間格和結果並排、各自捲動，兩邊才能同時看到 */
-#nthu-helper-modal-content.time-finder-modal {
+#nthu-helper-modal-content.course-finder-modal {
     width: 94%;
     max-width: 1300px;
     height: calc(100vh - 40px);
     max-height: 700px;
 }
-.time-finder-modal .modal-header {
+.course-finder-modal .modal-header {
     gap: 10px;
     padding: 6px 25px 6px 15px;
 }
-.time-finder-modal .modal-header h2 {
+.course-finder-modal .modal-header h2 {
     display: flex;
     align-items: center;
     gap: 5px;
 }
-.time-finder-summary {
+.course-finder-summary {
     margin-right: auto;
     color: #555;
     font-size: small;
 }
-.time-finder-modal .syllabus-ai-action {
+.course-finder-modal .syllabus-ai-action {
     padding: 2px 8px;
     font-size: 12px;
     white-space: nowrap;
 }
-.time-finder-body {
+.course-finder-body {
     flex: 1;
     min-height: 0; /* 讓右側清單自己捲動，不把視窗撐高 */
     display: flex;
 }
-.time-finder-grid {
+.course-finder-grid {
     flex: none;
     box-sizing: border-box;
     display: grid;
@@ -1225,10 +1174,10 @@ body.nthu-helper-has-floating {
     font-size: 12px;
     line-height: 14px;
 }
-.time-finder-grid .time-slot {
+.course-finder-grid .time-slot {
     height: auto;
 }
-.time-finder-grid .time-label {
+.course-finder-grid .time-label {
     align-self: center;
     font-weight: normal;
     font-size: 11px;
@@ -1236,92 +1185,130 @@ body.nthu-helper-has-floating {
     text-align: right;
     padding-right: 4px;
 }
-.time-finder-grid .time-label,
-.time-finder-grid .time-header [data-day] {
+.course-finder-grid .time-label,
+.course-finder-grid .time-header [data-day] {
     cursor: pointer;
     user-select: none;
 }
-.time-finder-grid .time-label:hover,
-.time-finder-grid .time-header [data-day]:hover {
+.course-finder-grid .time-label:hover,
+.course-finder-grid .time-header [data-day]:hover {
     background: #e8f0fe;
     color: #3d32a0;
 }
-.time-finder-main {
+.course-finder-main {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
     border-left: 1px solid #eee;
 }
-.time-finder-main .grade-stats-controls {
+.course-finder-main .grade-stats-controls {
     padding: 6px 12px;
 }
 /* 開課單位：跟頁面上方的系所選單同一個元件，只是窄一點 */
-.time-finder-main .nthu-helper-custom-select-wrapper {
+.course-finder-main .nthu-helper-custom-select-wrapper {
     width: 230px;
     margin: 0;
 }
-.time-finder-main .nthu-helper-select-trigger {
+.course-finder-main .nthu-helper-select-trigger {
     padding-right: 26px; /* 名稱太長時不要壓到箭頭 */
 }
-.time-finder-main .nthu-helper-select-options {
+.course-finder-main .nthu-helper-select-options {
     max-height: min(250px, calc(100vh - 165px)); /* 矮的 frame 裡也要整個看得到 */
 }
-.time-finder-results {
+.course-finder-results {
     flex: 1;
     overflow-y: auto;
     padding: 0 12px 8px;
 }
 /* 一列盡量只佔一行，350px 高的 frame 才看得到夠多門課 */
-.time-finder-results table {
+.course-finder-results table {
     font-size: 13px;
     line-height: 18px;
 }
-.time-finder-results td,
-.time-finder-results th {
+.course-finder-results td,
+.course-finder-results th {
     padding: 3px 6px;
 }
-.time-finder-results thead th {
+.course-finder-results thead th {
     white-space: nowrap;
 }
-.time-finder-results .nthu-helper-flags {
+.course-finder-results .nthu-helper-flags {
     display: inline;
     margin-left: 4px;
 }
-.time-finder-results .time {
+.course-finder-results .time {
     white-space: nowrap;
     color: #777;
 }
-.time-finder-results .time b {
+.course-finder-results .time b {
     color: #1f6fa8;
 }
-.time-finder-results .code {
+.course-finder-results .code {
     color: #666;
     font-size: 12px;
 }
-.time-finder-results .actions {
+.course-finder-results .actions {
     white-space: nowrap;
     text-align: right;
 }
-.time-finder-results .time-finder-section th {
+.course-finder-results .course-finder-section th {
     position: static; /* 只有欄位標題要黏住 */
     text-align: left;
     background: #fff;
     color: #3d32a0;
 }
-.time-finder-results .grade-stats-hint {
+.course-finder-results .grade-stats-hint {
     margin: 8px 0 0;
 }
-.time-finder-more {
+/* 大綱片段：每個關鍵字一段，並排在課程下面一行，放不下的截掉 */
+.course-finder-results .has-snippets > td {
+    border-bottom: none;
+}
+.course-finder-results .course-finder-snippets > td {
+    border-top: none;
+    padding-top: 0;
+}
+.course-finder-snippets div {
+    display: flex;
+    gap: 16px;
+    width: 0; /* 配合 min-width：不讓不換行的長文字把表格撐寬 */
+    min-width: 100%;
+}
+.course-finder-snippets span {
+    flex: 1 1 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: #666;
+    font-size: 12px;
+}
+.course-finder-snippets mark {
+    background: #fff3bf;
+    color: inherit;
+    font-weight: bold;
+}
+.course-finder-results .course-finder-notice {
+    margin: 6px 0;
+    padding: 4px 8px;
+    border-radius: 3px;
+    background: #f3f6fc;
+    font-size: 13px;
+}
+.course-finder-results .course-finder-notice.error {
+    background: #ffe9e9;
+    color: #a12222;
+}
+.course-finder-more {
     display: block;
     margin: 8px auto;
 }
-.time-finder-results .nthu-helper-flags .clash {
+.course-finder-results .nthu-helper-flags .clash {
     border-color: #d9a0a0;
     background: #ffe9e9;
     color: #a12222;
 }
-.time-finder-results .nthu-helper-flags .taken {
+.course-finder-results .nthu-helper-flags .taken {
     border-color: #7fb58a;
     background: #e8f6ea;
     color: #22622f;

@@ -43,7 +43,7 @@
         "scripts/filter.js",
         "scripts/filterState.js",
         "scripts/ui.js",
-        "scripts/timeFinder.js",
+        "scripts/courseFinder.js",
         "scripts/content.js",
         "scripts/refineClick.js"
       ],

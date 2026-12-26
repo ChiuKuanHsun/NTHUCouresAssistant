@@ -562,46 +562,6 @@ function openGradeStatsModal(course, originRect) {
     loadHistory();
 }
 
-/**
- * 開啟「搜尋大綱內容」視窗。比對在背景程式裡進行，關鍵字不會送到任何伺服器。
- * @param {Object} options
- * @param {string} options.term - 學期代碼；空字串表示用平台上最新的學期
- * @param {Array<Object|null>} options.courses - 目前表格裡的課程
- * @param {DOMRect} options.originRect - 觸發按鈕的位置，用於展開動畫的原點
- */
-function openSyllabusSearchModal({ term, courses, originRect }) {
-    const onPage = new Map(
-        courses.filter(Boolean).map(course => [NthuCourseParser.normalizeCourseId(course.id), course])
-    );
-    const state = { status: 'idle', error: null, result: null, keyword: '', onPage };
-
-    NthuCourseModal.showSyllabusSearchModal(state, {
-        // 查詢期間搜尋鈕會鎖住，所以不會有兩次查詢同時進行；
-        // 視窗若已關閉，renderSyllabusSearchBody 找不到容器會自己略過
-        onSearch: async ({ keyword, onlyThisPage }) => {
-            Object.assign(state, { status: 'loading', keyword });
-            NthuCourseModal.renderSyllabusSearchBody(state);
-            try {
-                state.result = await askCourseArchive('SYLLABUS_SEARCH', {
-                    term,
-                    keyword,
-                    courseIds: onlyThisPage ? [...onPage.keys()] : undefined
-                });
-                state.status = 'done';
-            } catch (error) {
-                state.error = error.message;
-                state.status = 'error';
-            }
-            NthuCourseModal.renderSyllabusSearchBody(state);
-        },
-        onOpenSyllabus: (code) => executeInPageContext('syllabus', [code]),
-        onLocate: (code) => {
-            NthuCourseModal.close();
-            NthuCourseHelperUI.locateCourse(onPage.get(NthuCourseParser.normalizeCourseId(code)));
-        }
-    }, originRect);
-}
-
 function executeInPageContext(functionName, argsArray) {
     window.postMessage({
         type: "EXECUTE_ACTION",
@@ -672,7 +632,7 @@ async function main() {
 
     const savedListButton = NthuCourseHelperUI.createSavedListButton();
     document.body.appendChild(savedListButton);
-    document.body.appendChild(NthuCourseHelperUI.createTimeFinderButton());
+    document.body.appendChild(NthuCourseHelperUI.createCourseFinderButton());
     document.body.classList.add('nthu-helper-has-floating');
     updateSavedListButton();
     // 5. 設定事件監聽器（並套用偏好設定的預設值）
@@ -717,9 +677,8 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
     const saveBtn = document.getElementById('nthu-helper-save-schedule-btn');
     const openTempListBtn = document.getElementById('nthu-helper-open-temp-list-btn');
     const openPrefsBtn = document.getElementById('nthu-helper-open-prefs-btn');
-    const searchSyllabusBtn = document.getElementById('nthu-helper-search-syllabus-btn');
     const clearFiltersBtn = document.getElementById('nthu-helper-clear-filters-btn');
-    const timeFinderBtn = document.getElementById('nthu-helper-time-finder-btn');
+    const courseFinderBtn = document.getElementById('nthu-helper-course-finder-btn');
 
     // 抽成具名函數，讓「預設自動更新即時人數」能直接重用同一段流程
     const refreshLiveCounts = async () => {
@@ -832,7 +791,7 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
             saveBtn.textContent = saveBtnLabel;
             runFilter();
             refreshTimeGridHighlights();
-            NthuTimeFinder.refresh();
+            NthuCourseFinder.refresh();
         };
         enrolledFrameElement.addEventListener('load', onEnrolledFrameLoad);
         // 監聽器掛在外層 frameset 上，這一頁換系所重載時要自己拆掉，否則會越積越多
@@ -970,7 +929,7 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
     };
     primeCourseFlags();
 
-    // --- 依時段找課 ---
+    // --- 全校找課 ---
     const deptSelect = document.querySelector('select[name="new_dept"]');
     const findCourse = (id) => courses.find(course => course && NthuCourseParser.normalizeCourseId(course.id) === id);
     // 查到的課多半不在目前的清單裡：先切到開課系所（整頁會重載），載入後再捲到那一列
@@ -986,8 +945,8 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
         deptSelect.value = [...deptSelect.options].find(option => option.value.trim() === dept).value;
         deptSelect.dispatchEvent(new Event('change'));
     };
-    timeFinderBtn.addEventListener('click', () => {
-        NthuTimeFinder.open({
+    courseFinderBtn.addEventListener('click', () => {
+        NthuCourseFinder.open({
             term,
             // 選項文字像「資工系(CS  )」，括號裡的代碼不用重複顯示
             deptNames: new Map([...deptSelect.options].map(option =>
@@ -1003,7 +962,7 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
             }),
             onGoTo: goToCourse,
             onOpenSyllabus: (rawId) => executeInPageContext('syllabus', [rawId])
-        }, timeFinderBtn.getBoundingClientRect());
+        }, courseFinderBtn.getBoundingClientRect());
     });
 
     const { locate } = NthuFilterState.load();
@@ -1016,10 +975,6 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
             alert(`這個系所的清單裡找不到 ${locate}，課程可能剛異動過。`);
         }
     }
-
-    searchSyllabusBtn.addEventListener('click', () => {
-        openSyllabusSearchModal({ term, courses, originRect: searchSyllabusBtn.getBoundingClientRect() });
-    });
 
     // --- 課程列表的事件 ---
     table.addEventListener('click', (event) => {

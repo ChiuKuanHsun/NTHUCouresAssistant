@@ -16,8 +16,9 @@
 const CourseArchive = {
     BASE: 'https://hsu-pei-chun.github.io/nthu-syllabus-search/data',
     CACHE_NAME: 'nthu-course-archive',
-    MAX_RESULTS: 200,
-    SNIPPET_RADIUS: 36,
+    // 片段在清單上只有一行，放不下的從後面截掉，所以前文留短一點，關鍵字才一定看得到
+    SNIPPET_BEFORE: 12,
+    SNIPPET_AFTER: 60,
 
     // 只是加速用的暫存：service worker 閒置約 30 秒就會被關掉，沒有就從 Cache 重建
     _index: null,
@@ -141,7 +142,6 @@ const CourseArchive = {
                 name: clean(row.name),
                 nameEn: clean(row.nameEn),
                 teacher: clean(row.teacher),
-                time: row.time || '',
                 text: clean(row.text)
             }))
         };
@@ -165,8 +165,8 @@ const CourseArchive = {
         const match = pattern.exec(text);
         if (!match) return null;
         const end = match.index + match[0].length;
-        const from = Math.max(0, match.index - this.SNIPPET_RADIUS);
-        const to = Math.min(text.length, end + this.SNIPPET_RADIUS);
+        const from = Math.max(0, match.index - this.SNIPPET_BEFORE);
+        const to = Math.min(text.length, end + this.SNIPPET_AFTER);
         return {
             before: (from > 0 ? '…' : '') + text.slice(from, match.index),
             hit: match[0],
@@ -175,47 +175,33 @@ const CourseArchive = {
     },
 
     /**
-     * 搜尋課名、教師與大綱全文。多個關鍵字以空白或逗號分隔，全部都要出現。
-     * 課名或教師命中的排前面，其餘依出現次數。
-     * @param {{ term: string, keyword: string, courseIds?: string[] }} payload
-     *        courseIds 為已去空白的科號，有給就只在這些課裡面找
+     * 在大綱全文裡找關鍵字，回傳所有符合的課，時段、系所等條件由呼叫端再篩。
+     * 每個關鍵字都要出現在大綱、課名、教師或科號裡，這樣「某老師 分組報告」也找得到；
+     * 大綱裡一個都沒出現的課不列，那是呼叫端自己就查得到的。
+     * @param {{ term: string, keywords: string[] }} payload - 關鍵字已轉成小寫、半形
+     * @returns {Promise<{ updatedAt: string, hits: Object<string, { count: number, snippets: Array }> }>}
+     *          hits 的鍵是去掉空白的科號，count 是在大綱裡出現的總次數
      */
-    async search({ term, keyword, courseIds }) {
-        const keywords = String(keyword || '').normalize('NFKC').split(/[\s,、;]+/).filter(Boolean);
-        if (!keywords.length) throw new Error('請輸入關鍵字。');
-        const { docs, term: loadedTerm, updatedAt } = await this.loadSyllabi(term);
-        const patterns = keywords.map(word => this.keywordPattern(word));
+    async search({ term, keywords }) {
+        const { docs, updatedAt } = await this.loadSyllabi(term);
+        const patterns = keywords.map(keyword => this.keywordPattern(keyword));
 
-        const only = courseIds ? new Set(courseIds) : null;
-        const results = [];
+        const hits = {};
         docs.forEach(doc => {
-            if (only && !only.has(doc.code.replace(/\s+/g, ''))) return;
-            const title = `${doc.name} ${doc.nameEn} ${doc.teacher}`;
+            const id = doc.code.replace(/\s+/g, '');
+            const title = `${id} ${doc.name} ${doc.nameEn} ${doc.teacher}`.toLowerCase();
             let count = 0;
-            let inTitle = false;
-            for (const pattern of patterns) {
-                const titleHit = title.search(pattern) !== -1;
-                const hits = (doc.text.match(pattern) || []).length;
-                if (!titleHit && hits === 0) return;
-                inTitle = inTitle || titleHit;
-                count += hits;
+            for (const [index, pattern] of patterns.entries()) {
+                const found = (doc.text.match(pattern) || []).length;
+                if (!found && !title.includes(keywords[index])) return;
+                count += found;
             }
-            results.push({ doc, count, inTitle });
-        });
-        results.sort((a, b) => (b.inTitle - a.inTitle) || (b.count - a.count) || a.doc.code.localeCompare(b.doc.code));
-
-        return {
-            term: loadedTerm,
-            updatedAt,
-            total: results.length,
-            results: results.slice(0, this.MAX_RESULTS).map(({ doc, count }) => ({
-                code: doc.code,
-                name: doc.name,
-                teacher: doc.teacher,
-                time: doc.time,
+            if (!count) return;
+            hits[id] = {
                 count,
                 snippets: patterns.map(pattern => this.snippet(doc.text, pattern)).filter(Boolean).slice(0, 3)
-            }))
-        };
+            };
+        });
+        return { updatedAt, hits };
     }
 };
