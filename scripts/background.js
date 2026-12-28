@@ -1,7 +1,8 @@
 // scripts/background.js
-// MV3 service worker。做兩件事：
+// MV3 service worker。做三件事：
 //   - 代替內容腳本呼叫 Gemini API
 //   - 讀取課務組課程查詢平台的資料（歷年開課、上課時間、大綱全文搜尋），見 courseArchive.js
+//   - 讓合作的 ccxpLite（校務資訊系統介面優化）知道這個擴充功能裝了沒
 //
 // Gemini 為什麼不直接在內容腳本 fetch：
 //   1. 內容腳本的跨網域請求受頁面 CORS 規則限制，由擴充功能本體發送才不用看
@@ -31,6 +32,17 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         .then(result => sendResponse({ ok: true, result }))
         .catch(error => sendResponse({ ok: false, error: error.message || String(error) }));
     return true; // 非同步回覆，保留 sendResponse
+});
+
+// 只回應 ccxpLite，其他擴充功能一律不理會
+const CCXP_LITE_IDS = [
+    'glcnfmnbmknbphfgjgbokbbchahmiakk', // Chrome
+    'ccxp-lite@hsiii.dev' // Firefox
+];
+
+chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) => {
+    if (!CCXP_LITE_IDS.includes(sender.id) || message?.type !== 'ccxp-lite:ping') return;
+    sendResponse({ installed: true });
 });
 
 /**
