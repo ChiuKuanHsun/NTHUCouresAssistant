@@ -44,6 +44,7 @@
         "scripts/syllabusAI.js",
         "scripts/filter.js",
         "scripts/filterState.js",
+        "scripts/releaseNotes.js",
         "scripts/ui.js",
         "scripts/courseFinder.js",
         "scripts/priorityCourses.js",

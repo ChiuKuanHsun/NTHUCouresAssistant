@@ -780,7 +780,8 @@ async function main() {
     savedCourses = await loadSavedCourses();
     const [prefs] = await Promise.all([
         NthuCoursePrefs.load(),
-        hasUI ? NthuI18n.load() : null
+        hasUI ? NthuI18n.load() : null,
+        hasUI ? NthuReleaseNotes.load() : null
     ]);
     if (window.location.href.includes('JH713003.php') || window.location.href.includes('JH761003.php')) {
         if (prefs.framesetRatio) {
@@ -818,6 +819,7 @@ async function main() {
     const isGePage = selectedDept.includes('GE');
     const filterUI = NthuCourseHelperUI.createFilterUI(isGePage);
     courseTable.parentNode.insertBefore(filterUI, courseTable);
+    NthuReleaseNotes.bind(filterUI);
     
     NthuCourseHelperUI.injectLiveCountColumn(courseTable);
 

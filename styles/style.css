@@ -21,6 +21,64 @@
     margin: 0;
 }
 
+/* 版本號：點了可以再看一次更新內容 */
+#nthu-helper-version-btn {
+    margin: 0 0 5px 8px;
+    padding: 2px 8px;
+    border: 1px solid #c5cae9;
+    border-radius: 10px;
+    background-color: #fff;
+    color: #3d32a0;
+    font-size: 12px;
+    cursor: pointer;
+}
+#nthu-helper-version-btn:hover { background-color: #e8eaf6; }
+
+/* 更新通知：放在 .nthu-helper-content 外面，面板收合時也看得到 */
+#nthu-helper-release-notes {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-top: 6px;
+    padding: 10px 14px;
+    border: 1px solid #9fa8da;
+    border-radius: 6px;
+    background-color: #e8eaf6;
+    color: #222;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: left;
+}
+#nthu-helper-release-notes[hidden] { display: none; }
+#nthu-helper-release-notes .release-list { flex: 1; min-width: 0; }
+#nthu-helper-release-notes h3 { margin: 0 0 4px; padding: 0; border: 0; font-size: 15px; }
+#nthu-helper-release-notes .release-group { display: flex; align-items: flex-start; gap: 10px; margin-top: 4px; }
+#nthu-helper-release-notes ul { margin: 0; padding-left: 18px; }
+#nthu-helper-release-notes .release-tag {
+    flex: none;
+    min-width: 56px;
+    padding: 0 6px;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 12px;
+    line-height: 21px;
+    text-align: center;
+}
+#nthu-helper-release-notes .release-tag.feature { background-color: #3d32a0; }
+#nthu-helper-release-notes .release-tag.fix { background-color: #2e7d32; }
+#nthu-helper-release-close {
+    flex: none;
+    padding: 5px 14px;
+    border: 1px solid #3d32a0;
+    border-radius: 6px;
+    background-color: #3d32a0;
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+}
+#nthu-helper-release-close:hover { background-color: #2f2680; }
+#nthu-helper-version-btn:focus-visible, #nthu-helper-release-close:focus-visible { outline: 2px solid #3d32a0; outline-offset: 2px; }
+
 /* 右側按鈕組：按鈕變多了，窄寬度時讓它換行而不是擐破版面 */
 .nthu-helper-header-actions {
     display: flex;
@@ -972,6 +1030,20 @@ body.nthu-helper-has-floating {
 .priority-panel { font-size: 14px; color: #222; }
 #nthu-helper-modal-content.saved-courses-modal:has(.priority-panel:not([hidden])) { max-height: 94vh; }
 .priority-hint { margin: 0 0 10px; font-size: 13px; color: #555; }
+/* 不穩定警告與免責聲明：要一眼看到，所以比下面的黃色提示更重 */
+.priority-warning {
+    margin: 0 0 10px;
+    padding: 10px 14px;
+    border: 2px solid #c62828;
+    border-radius: 6px;
+    background: #fdecea;
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: left;
+}
+.priority-warning strong { display: flex; align-items: center; gap: 6px; font-size: 16px; color: #b71c1c; }
+.priority-warning .nthu-icon { flex: none; }
+.priority-warning ul { margin: 4px 0 0; padding-left: 22px; }
 .priority-lock {
     margin: 0 0 10px;
     padding: 8px 12px;

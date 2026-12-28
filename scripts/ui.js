@@ -18,6 +18,7 @@ const NthuCourseHelperUI = {
         container.innerHTML = `
             <div class="nthu-helper-header">
                 <h2>NTHU COURSE ASSISTANT</h2>
+                ${NthuReleaseNotes.buttonHtml()}
                 <button id="nthu-helper-toggle-btn" type="button">${t('展開')}</button>
                 <div class="nthu-helper-filter-status">
                     <span id="nthu-helper-visible-count" role="status"></span>
@@ -30,6 +31,7 @@ const NthuCourseHelperUI = {
                     <button id="nthu-helper-refresh-counts-btn" type="button" class="btn">${t('更新即時人數')}</button>
                 </div>
             </div>
+            ${NthuReleaseNotes.panelHtml()}
             <div class="nthu-helper-content">
                 <div class="filters" style="margin-top: 10px;">
                     <input type="text" id="nthu-helper-filter-courseNo" placeholder="${t('篩選科目代碼...')}">

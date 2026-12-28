@@ -1,15 +1,16 @@
 // scripts/background.js
-// MV3 service worker。做三件事：
+// MV3 service worker。做四件事：
 //   - 代替內容腳本呼叫 Gemini API
 //   - 讀取課務組課程查詢平台的資料（歷年開課、上課時間、大綱全文搜尋），見 courseArchive.js
 //   - 讓合作的 ccxpLite（校務資訊系統介面優化）知道這個擴充功能裝了沒
+//   - 剛安裝時把更新通知標成看過，見 releaseNotes.js
 //
 // Gemini 為什麼不直接在內容腳本 fetch：
 //   1. 內容腳本的跨網域請求受頁面 CORS 規則限制，由擴充功能本體發送才不用看
 //      對方伺服器臉色（host_permissions 已加上 generativelanguage.googleapis.com）。
 //   2. API key 只在這裡從 storage.local 讀出來用，不必在訊息裡傳來傳去。
 
-importScripts('i18n.js', 'locales/en.js', 'courseArchive.js');
+importScripts('i18n.js', 'locales/en.js', 'courseArchive.js', 'releaseNotes.js');
 
 const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 // 與 prefs.js 的 SECRETS_KEY 一致：API key 存 local，不跟著 Google 帳號同步
@@ -32,6 +33,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         .then(result => sendResponse({ ok: true, result }))
         .catch(error => sendResponse({ ok: false, error: error.message || String(error) }));
     return true; // 非同步回覆，保留 sendResponse
+});
+
+// 第一次安裝的人沒有「更新」可看；從舊版更新上來的才要顯示
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+    if (reason === 'install') NthuReleaseNotes.markSeen();
 });
 
 // 只回應 ccxpLite，其他擴充功能一律不理會

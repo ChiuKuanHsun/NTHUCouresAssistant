@@ -271,6 +271,7 @@ const NthuPriorityCourses = {
      *
      * 不用 fetch：表單要用頁面的 Big5 編碼送出，交給瀏覽器才會和按按鈕完全一樣。
      * sandbox 不允許執行指令碼，回應裡的 alert() 就不會一門課跳一次。
+     * 主控台和擴充功能的錯誤頁會因此出現「Blocked script execution」，那是擋下來的紀錄，不影響加退選。
      *
      * @param {(frameName: string) => void} submit
      * @returns {Promise<Object>} 見 readState
@@ -515,8 +516,18 @@ const NthuPriorityCourses = {
         const nameOf = course => esc(NthuI18n.courseName(course));
         view.context.onCount(entries.length);
 
+        const warning = `
+            <div class="priority-warning" role="note">
+                <strong>${NthuIcons.svg('warning', 18)}${t('這個功能還不穩定，請只在第 1 次選課使用')}</strong>
+                <ul>
+                    <li>${t('加選或調整順序可能中途失敗，做完請到下方的已選清單核對課程和志願序。')}</li>
+                    <li>${t('安全機制：調整已加選的課要先退選再加回，只有學校頁面顯示「第 1 次選課」時才能用。其他階段或讀不到階段時，不會退選任何課。')}</li>
+                    <li>${t('免責聲明：選課結果以校務資訊系統為準。因使用這個功能而漏選、誤退或志願序錯誤，開發者不負責任，請自行評估後使用。')}</li>
+                </ul>
+            </div>`;
+
         if (!entries.length) {
-            view.container.innerHTML = `<p class="priority-empty">${t('這裡會列出需要填志願序的課（通識、體育）。在課程列表按書籤加入後，就能在這裡排順序。')}</p>`;
+            view.container.innerHTML = `${warning}<p class="priority-empty">${t('這裡會列出需要填志願序的課（通識、體育）。在課程列表按書籤加入後，就能在這裡排順序。')}</p>`;
             return;
         }
 
@@ -590,7 +601,7 @@ const NthuPriorityCourses = {
             ? t('正在確認選課階段，已加選的課先不能移動。')
             : t('{reason}，所以已加選的課不能在這裡改順序，新的課可以照常加選。為了避免誤退已選上的課，只有第 1 次選課期間能改。', { reason: view.blocked });
 
-        view.container.innerHTML = `
+        view.container.innerHTML = `${warning}
             <p class="priority-hint">${t('拖曳，或直接選左邊的號碼來排志願序；選到別門課的號碼會互相對調。通識和體育共用 1～{max}。', { max: this.MAX })}</p>
             ${lockHint ? `<p class="priority-lock">${esc(lockHint)}</p>` : ''}
             <ol class="priority-list">${rows}</ol>

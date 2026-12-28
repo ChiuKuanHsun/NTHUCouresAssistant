@@ -18,6 +18,8 @@ const NthuIcons = {
         grip: '<path d="M5 8h14"/><path d="M5 12h14"/><path d="M5 16h14"/>',
         up: '<path d="m6 15 6-6 6 6"/>',
         down: '<path d="m6 9 6 6 6-6"/>',
+        // 警告三角形：志願課程的注意事項
+        warning: '<path d="M12 3 2 20h20z"/><path d="M12 10v4"/><path d="M12 17h.01"/>',
     },
 
     /**

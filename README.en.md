@@ -90,9 +90,10 @@ on that course in its department's list.
 **Timetable and saved courses**
 
 - **Saved courses** — keep the ones you are considering, then add them straight from the list
-- **Courses by priority (experimental)** — drag GE and PE courses into order or pick a number for each, then add them all at once or one at a time. Syllabi open from the same list. During the 1st Selection you can also change the order, and it drops and re-adds them after you confirm; in any other stage it never drops a course and only adds new ones
+- **Courses by priority (experimental)** — drag GE and PE courses into order or pick a number for each, then add them all at once or one at a time. Syllabi open from the same list. During the 1st Selection you can also change the order, and it drops and re-adds them after you confirm; in any other stage it never drops a course and only adds new ones. **It is not stable yet: use it only during the 1st Selection, and check your enrolled list afterwards**
 - **Timetable** — save it once and open it from the toolbar without logging in
 - **English and Chinese** — follows your browser language, or choose one yourself
+- **Update notes** — after an update, the panel lists new features and fixes until you press **Got it**; select the version number to see them again
 
 ---
 
@@ -254,6 +255,7 @@ Plain JavaScript, with no framework and no build step. After a change, reload th
 | `scripts/syllabusAI.js`, `background.js` | AI summary and Gemini requests |
 | `scripts/ui.js`, `modal.js` | Panel, buttons and dialogs |
 | `scripts/i18n.js`, `locales/en.js` | English and Chinese interface |
+| `scripts/releaseNotes.js` | Update notes; add an entry for each release |
 | `popup/` | Toolbar timetable and settings |
 | `store/` | Store listing text and images, not part of the extension package |
 

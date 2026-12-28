@@ -40,7 +40,7 @@
 
 【課表與暫存清單】
 • 把想選的課加入暫存清單，之後再決定
-• 志願課程（實驗功能）：拖曳或直接選號碼排好通識和體育的志願序，可以一次加選，也可以只加其中一門。第 1 次選課期間可以改順序，確認後會退選再加回；其他階段不會退選任何課
+• 志願課程（實驗功能）：拖曳或直接選號碼排好通識和體育的志願序，可以一次加選，也可以只加其中一門。第 1 次選課期間可以改順序，確認後會退選再加回；其他階段不會退選任何課。目前還不穩定，請只在第 1 次選課使用，做完請核對已選清單
 • 儲存課表後，點工具列圖示就能查看，不用登入校務系統
 
 【隱私】
@@ -52,7 +52,7 @@
 課程資料來自清華大學的公開資料與課務組課程查詢平台。本擴充功能由個人開發，並非清華大學官方產品，選課結果請以校務資訊系統為準。
 
 【更新紀錄】
-v1.5.0：新增志願課程（實驗功能），可以拖曳或選號碼排志願序，一次加選或逐門加選；放大通識、體育課的志願序欄位和加選按鈕。
+v1.5.0：新增志願課程（實驗功能），可以拖曳或選號碼排志願序，一次加選或逐門加選；放大通識、體育課的志願序欄位和加選按鈕；更新後會在面板上列出這次改了什麼。
 v1.4.1：修正在預排系統加入書籤的課程，到正式選課時無法從暫存清單直接加選；需要志願序的課會提示填寫。
 v1.4.0：新增全校找課、大綱內容搜尋、英文介面；擋修條件直接顯示在課程列表；新增停開與不可加簽標籤、歷年開課紀錄；切換系所後保留篩選條件；開課系所選單可以打字搜尋。
 v1.3.0：新增 AI 大綱統整；大綱頁顯示教授信箱。
@@ -99,7 +99,7 @@ COURSE INFORMATION
 
 TIMETABLE AND SAVED COURSES
 • Save courses you are considering and decide later
-• Courses by priority (experimental): drag GE and PE courses into order or pick a number for each, then add them all with one press or one at a time. During the 1st Selection you can also change the order, which drops and re-adds them after you confirm. No course is dropped in any other stage
+• Courses by priority (experimental): drag GE and PE courses into order or pick a number for each, then add them all with one press or one at a time. During the 1st Selection you can also change the order, which drops and re-adds them after you confirm. No course is dropped in any other stage. This feature is not stable yet: use it only during the 1st Selection and check your enrolled list afterwards
 • Save your timetable and open it from the toolbar without logging in
 
 PRIVACY
@@ -111,7 +111,7 @@ PRIVACY
 Course data comes from National Tsing Hua University's open data and the Division of Curriculum course search. This extension is developed independently and is not an official NTHU product. Please rely on the Academic Information System for your final results.
 
 WHAT'S NEW
-v1.5.0: Added courses by priority (experimental): drag GE and PE courses into order or pick a number for each, then add them all at once or one at a time. The priority box and Add button in the course list are larger.
+v1.5.0: Added courses by priority (experimental): drag GE and PE courses into order or pick a number for each, then add them all at once or one at a time. The priority box and Add button in the course list are larger. The panel now lists what changed after an update.
 v1.4.1: Fixed courses bookmarked during pre-selection that could not be added from the saved list once enrollment opened. Courses that need a priority now ask for one.
 v1.4.0: Course finder, syllabus search and English interface. Prerequisites are shown in the course list. Added labels for cancelled courses, past offerings, filters that stay when you switch departments, and a searchable department menu.
 ```
