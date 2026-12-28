@@ -76,15 +76,8 @@ const NthuCourseModal = {
                 const formattedTime = (course.time || []).map(time => `${dayMap[time.day] || '?'}${time.slot}`).join(' ');
                 // 一律以科號當識別碼，避免移除某一列後其餘列的索引錯位而刪到別的課
                 const courseId = course.id;
-                let addActionCellHTML = '';
-                // 根據課程類型決定是產生「志願序輸入框+按鈕」還是單純的「按鈕」
-                if (course.addActionArgs) {
-                    if (course.isGeInput) {
-                        addActionCellHTML = `<input type="text" placeholder="${t('志願序')}" class="ge-priority-input" data-course-id="${courseId}"><button class="btn2 add-course-btn" data-action="add" data-course-id="${courseId}">${t('加 Add')}</button>`;
-                    } else {
-                        addActionCellHTML = `<button class="btn2 add-course-btn" data-action="add" data-course-id="${courseId}">${t('加 ADD')}</button>`;
-                    }
-                }
+                // 暫存時就知道要填志願序的，先把輸入框放好；其餘按下加選、查到需要時才補上
+                const addActionCellHTML = `${course.isGeInput ? this.priorityInputHTML() : ''}<button class="btn2 add-course-btn" data-action="add" data-course-id="${courseId}">${t('加 ADD')}</button>`;
                 const syllabusActionCellHTML = course.syllabusActionArgs
                     ? `<button class="btn2 syllabus-btn" data-action="syllabus" data-course-id="${courseId}">${t('大綱')}</button>`
                       + `<button class="btn2 ai-btn" data-action="ai" data-course-id="${courseId}" title="${t('AI 統整課程大綱')}">${NthuIcons.svg('sparkle', 12)}AI</button>`
@@ -138,6 +131,32 @@ const NthuCourseModal = {
             if (event.target === modalOverlay) this.close();
         });
         
+    },
+
+    priorityInputHTML() {
+        return `<input type="text" inputmode="numeric" maxlength="2" placeholder="${t('志願序')}" aria-label="${t('志願序')}" class="ge-priority-input">`;
+    },
+
+    // 取得暫存清單某一列的志願序輸入框，沒有就補一個在按鈕前面
+    ensurePriorityInput(cell) {
+        if (!cell.querySelector('.ge-priority-input')) {
+            cell.insertAdjacentHTML('afterbegin', this.priorityInputHTML());
+        }
+        return cell.querySelector('.ge-priority-input');
+    },
+
+    // 在暫存清單的加選按鈕下方顯示說明；傳空字串代表清掉
+    showAddMessage(cell, message) {
+        let box = cell.querySelector('.add-course-message');
+        if (!box) {
+            box = document.createElement('div');
+            box.className = 'add-course-message';
+            box.setAttribute('role', 'status');
+            cell.appendChild(box);
+        }
+        box.textContent = message;
+        // 清單較長時最後幾列貼著視窗底部，說明會落在看不到的地方
+        if (message) box.scrollIntoView({ block: 'nearest' });
     },
 
     /**

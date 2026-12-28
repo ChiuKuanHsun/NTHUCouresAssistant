@@ -42,7 +42,6 @@ function toSavedCourse(course) {
         teacher: course.teacher,
         credit: course.credit,
         time: course.time,
-        addActionArgs: course.addActionArgs,
         syllabusActionArgs: course.syllabusActionArgs,
         isGeInput: course.isGeInput
     };
@@ -207,6 +206,67 @@ function getEnrolledFrame() {
     return mainFrame && mainFrame.document ? mainFrame : null;
 }
 
+// 已經查過的系所（系所代碼 → 該系每門課的加選按鈕），連續加同一系的課不必重抓
+const deptAddActions = new Map();
+
+/**
+ * 找出某門課「現在」的加選按鈕內容，不在目前清單裡就去查開課系所。
+ *
+ * 不把按鈕的參數存進暫存清單：預排系統的 checks() 只要科號，加選系統要 11 個參數，
+ * 拿預排時存的去呼叫，頁面函式會中途出錯，按了沒反應。人限、志願類型也會隨選課階段改變。
+ *
+ * @returns {Promise<Object|undefined>} 見 NthuCourseParser.parseAddActions；找不到這門課時為 undefined
+ */
+async function findAddAction(courseId) {
+    const id = NthuCourseParser.normalizeCourseId(courseId);
+    const onPage = NthuCourseParser.parseAddActions(document).get(id);
+    if (onPage) return onPage;
+
+    const dept = (id.match(/^\d{5}([A-Z]+)/i) || [])[1];
+    if (!deptAddActions.has(dept)) {
+        const deptSelect = document.querySelector('select[name="new_dept"]');
+        const doc = await NthuCourseParser.fetchDeptDocument(deptSelect, dept);
+        deptAddActions.set(dept, NthuCourseParser.parseAddActions(doc));
+    }
+    return deptAddActions.get(dept).get(id);
+}
+
+/**
+ * 從暫存清單加選一門課。
+ * @param {Object} course - 暫存的課程
+ * @param {HTMLButtonElement} button - 該列的「加」按鈕
+ */
+async function addSavedCourse(course, button) {
+    const cell = button.closest('.action-cell');
+    NthuCourseModal.showAddMessage(cell, '');
+    button.disabled = true; // 查詢期間鎖住，避免連點送出好幾次
+    try {
+        const action = await findAddAction(course.id);
+        if (!action) {
+            NthuCourseModal.showAddMessage(cell, t('目前的課程清單裡找不到這門課，可能已停開或科號有異動。'));
+            return;
+        }
+
+        let priority = '';
+        if (action.priorityRange) {
+            const [min, max] = action.priorityRange;
+            const input = NthuCourseModal.ensurePriorityInput(cell);
+            priority = input.value.trim();
+            if (!/^\d+$/.test(priority) || Number(priority) < min || Number(priority) > max) {
+                NthuCourseModal.showAddMessage(cell, t('請填志願序（{min}～{max}），再按一次加選。', { min, max }));
+                input.focus();
+                return;
+            }
+        }
+        executeInPageContext('checks', action.args, { aspr: priority, chks: action.mode });
+    } catch (error) {
+        console.error('查詢加選資料失敗：', error);
+        NthuCourseModal.showAddMessage(cell, t('查不到這門課的加選資料，請稍後再試；如果一直失敗，請重新登入選課系統。'));
+    } finally {
+        button.disabled = false;
+    }
+}
+
 function openSavedCoursesModal(buttonRect) {
    const handleRemoveCourse = (courseIdToRemove) => {
         // 移除所有課程
@@ -261,13 +321,8 @@ function openSavedCoursesModal(buttonRect) {
 
             if (!action || !course) return;
 
-            if (action === 'add' && course.addActionArgs) {
-                if (course.isGeInput) {
-                    const priorityInput = target.parentElement.querySelector(`.ge-priority-input[data-course-id="${courseId}"]`);
-                    // 需要在執行前，將志願序的值設定到主頁面的 form 中
-                    document.form1.aspr.value = priorityInput ? priorityInput.value : '';
-                }
-                executeInPageContext('checks', course.addActionArgs);
+            if (action === 'add') {
+                addSavedCourse(course, target);
             } else if (action === 'syllabus' && course.syllabusActionArgs) {
                 executeInPageContext('syllabus', course.syllabusActionArgs);
             } else if (action === 'ai' && course.syllabusActionArgs) {
@@ -578,12 +633,17 @@ function openGradeStatsModal(course, originRect) {
     loadHistory();
 }
 
-function executeInPageContext(functionName, argsArray) {
+/**
+ * 呼叫選課頁自己的函式（見 execute.js）。
+ * @param {Object} [formFields] - 呼叫期間要暫時改掉的表單欄位
+ */
+function executeInPageContext(functionName, argsArray, formFields = {}) {
     window.postMessage({
         type: "EXECUTE_ACTION",
         payload: {
             functionName: functionName,
-            args: argsArray
+            args: argsArray,
+            formFields
         }
     }, "*");
 }

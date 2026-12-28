@@ -893,6 +893,22 @@ body.nthu-helper-has-floating {
     border: 1px solid #c9d4f0;
     border-radius: 6px;
 }
+.saved-courses-table .add-course-btn:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+/* 加選不成時的說明，放在按鈕下方；儲存格本身不換行，這裡要換回來 */
+.saved-courses-table .add-course-message {
+    max-width: 180px;
+    margin: 4px auto 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #c62828;
+    white-space: normal;
+}
+.saved-courses-table .add-course-message:empty {
+    display: none;
+}
 /* 讓 modal 內的按鈕和書籤能正常顯示 */
 .saved-courses-table .action-cell .bookmark {
     position: static; /* 取消絕對定位 */

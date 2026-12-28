@@ -51,6 +51,7 @@
 課程資料來自清華大學的公開資料與課務組課程查詢平台。本擴充功能由個人開發，並非清華大學官方產品，選課結果請以校務資訊系統為準。
 
 【更新紀錄】
+v1.4.1：修正在預排系統加入書籤的課程，到正式選課時無法從暫存清單直接加選；需要志願序的課會提示填寫。
 v1.4.0：新增全校找課、大綱內容搜尋、英文介面；擋修條件直接顯示在課程列表；新增停開與不可加簽標籤、歷年開課紀錄；切換系所後保留篩選條件；開課系所選單可以打字搜尋。
 v1.3.0：新增 AI 大綱統整；大綱頁顯示教授信箱。
 v1.2.0：可拖曳選擇時段；新增歷年成績分佈查詢。
@@ -107,6 +108,7 @@ PRIVACY
 Course data comes from National Tsing Hua University's open data and the Division of Curriculum course search. This extension is developed independently and is not an official NTHU product. Please rely on the Academic Information System for your final results.
 
 WHAT'S NEW
+v1.4.1: Fixed courses bookmarked during pre-selection that could not be added from the saved list once enrollment opened. Courses that need a priority now ask for one.
 v1.4.0: Course finder, syllabus search and English interface. Prerequisites are shown in the course list. Added labels for cancelled courses, past offerings, filters that stay when you switch departments, and a searchable department menu.
 ```
 

@@ -63,34 +63,10 @@ const NthuCourseParser = {
             geCategory = '人文學領域';
         }
 
-        let addActionArgs = null;
         let syllabusActionArgs = null;
 
-        const addButton = row.cells[0].querySelector('input[type="button"][value*="ADD"], input[type="button"][value*="Add"]');
         const syllabusButton = row.cells[row.cells.length - 1].querySelector('input[type="button"][value*="Syllabus"]');
         const geInput = row.cells[0].querySelector('input[type="text"]');
-
-
-        if (addButton) {
-            const onclickAttr = addButton.getAttribute('onclick');
-            // 使用正則表達式提取 checks() 函數中的所有參數
-            const matches = onclickAttr.match(/checks\((.*?)\)/);
-            if (matches && matches[1]) {
-                // 將參數字串 'this.form, 'arg1', 'arg2', ...' 轉換為陣列 ['arg1', 'arg2', ...]
-                addActionArgs = matches[1].split(',').slice(1).map(arg => arg.trim().replace(/^['"]|['"]$/g, ''));
-            }
-        } else if (geInput) {
-             // 處理通識課的志願序輸入框
-             const geButton = row.cells[0].querySelector('input[type="button"][value*="Add"]');
-             if(geButton){
-                const onclickAttr = geButton.getAttribute('onclick');
-                const matches = onclickAttr.match(/checks\((.*?)\)/);
-                 if (matches && matches[1]) {
-                    addActionArgs = matches[1].split(',').slice(1).map(arg => arg.trim().replace(/^['"]|['"]$/g, ''));
-                }
-             }
-        }
-
 
         if (syllabusButton) {
             const onclickAttr = syllabusButton.getAttribute('onclick');
@@ -115,7 +91,6 @@ const NthuCourseParser = {
             isGe: isGeCourse,
             geCategory: geCategory,
             isXClass: isXClass,
-            addActionArgs: addActionArgs,
             syllabusActionArgs: syllabusActionArgs,
             isGeInput: !!geInput, // 標記這是否為一個需要填志願序的通識課
             element: row,
@@ -225,6 +200,96 @@ const NthuCourseParser = {
         return enrolledCourses;
     },
     /**
+     * 讀出一份課程清單裡每門課的加選按鈕。
+     * @param {Document} root - 目前頁面，或 fetchDeptDocument 抓回來的清單
+     * @returns {Map<string, {args: string[], mode: string|undefined, priorityRange: number[]|null}>}
+     *          鍵為正規化後的科號。args 是 checks() 的參數（預排系統 1 個、加選系統 11 個）；
+     *          mode 是清單種類（「總錄」「必選修」），checks() 和伺服器都會看它；
+     *          priorityRange 是志願序的範圍，不用填志願序的課為 null。
+     */
+    parseAddActions(root) {
+        const mode = root.querySelector('input[name="chks"]')?.value;
+        const actions = new Map();
+        root.querySelectorAll('#T1 tbody input[type="button"]').forEach(button => {
+            const call = (button.getAttribute('onclick') || '').split(/\bchecks\(/)[1];
+            if (!call) return;
+            // 只取引號裡的內容，不用逗號切：參數本身可能含逗號或括號
+            const args = [...call.matchAll(/'([^']*)'|"([^"]*)"/g)].map(match => match[1] ?? match[2]);
+            if (!args[0]) return;
+
+            const priorityInput = button.closest('td').querySelector('input[type="text"]');
+            // 範圍寫在輸入框的預設文字裡，例如「志願序Priority(1~20)」
+            const range = priorityInput && (priorityInput.getAttribute('value') || '').match(/(\d+)\s*~\s*(\d+)/);
+            actions.set(this.normalizeCourseId(args[0]), {
+                args,
+                mode,
+                priorityRange: priorityInput ? (range ? [Number(range[1]), Number(range[2])] : [1, 99]) : null
+            });
+        });
+        return actions;
+    },
+
+    /**
+     * 送出鈕的 onclick 會先把 toChk 設成查詢模式、再改寫 action 才送出表單。
+     * 只帶 new_dept 而沒有 toChk，伺服器會原封不動回傳目前系所的清單。
+     * 這裡把那個值從 onclick 讀出來，加選與預排系統若有差異也不必改程式碼。
+     *
+     * 要挑和系所選單同一格的那顆：加選系統還有「Courses offered in English」和必選修的按鈕，
+     * 前者排在最前面，拿錯的話不管選哪個系所，回來的都是全校英語授課的清單。
+     */
+    readDeptQueryFlag(deptSelect) {
+        const readFlag = (scope) => {
+            for (const button of scope?.querySelectorAll('input[type="button"]') || []) {
+                const match = (button.getAttribute('onclick') || '').match(/toChk\.value\s*=\s*['"]([^'"]*)['"]/);
+                if (match) return match[1];
+            }
+            return null;
+        };
+        return readFlag(deptSelect.closest('td')) ?? '1'; // 後備值：實測兩個系統的系所查詢都是 '1'
+    },
+
+    /**
+     * 用頁面自己的系所查詢表單，抓某個系所的課程清單。
+     *
+     * 不寫死 endpoint，直接沿用頁面上的表單來組請求，
+     * 加選系統 (JH713004) 與預排系統 (JH761004) 因此共用同一段程式碼，
+     * 隱藏欄位（含 ACIXSTORE）由 FormData 自動帶上。
+     *
+     * @param {HTMLSelectElement} deptSelect - 頁面上的 select[name="new_dept"]
+     * @param {string} deptCode - 系所代碼，例如 'CS'
+     * @returns {Promise<Document>} 失敗時丟出錯誤
+     */
+    async fetchDeptDocument(deptSelect, deptCode) {
+        // 系所代碼要用選項的原始值：它可能帶尾隨空白（例如 "GE  "），trim 掉伺服器不認
+        const option = [...deptSelect.options].find(item => item.value.trim() === deptCode);
+        if (!option) {
+            throw new Error(`系所選單中找不到 ${deptCode}`);
+        }
+
+        const formData = new FormData(deptSelect.form);
+        // 篩選面板是插在頁面表單內部的，我們自己的欄位不該一起送出去
+        for (const key of [...formData.keys()]) {
+            if (key.startsWith('nthu-helper')) formData.delete(key);
+        }
+        formData.set('new_dept', option.value);
+        formData.set('toChk', this.readDeptQueryFlag(deptSelect));
+
+        // 查詢和目前這一頁是同一支程式。不能用 form.action：按過加選之後它會停在加選的端點，
+        // 拿來查詢等於又送一次加選。query 也要去掉，裡面的 toChk 會蓋過 body
+        const response = await fetch(window.location.href.split('?')[0], { method: 'POST', body: formData });
+        if (!response.ok) {
+            throw new Error(`伺服器錯誤: ${response.status}`);
+        }
+
+        const html = new TextDecoder('big5').decode(await response.arrayBuffer());
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        if (!doc.getElementById('T1')) {
+            throw new Error('回應中找不到課程表格 T1');
+        }
+        return doc;
+    },
+
+    /**
      * 抓取「通識課程總表」，回傳所有通識課的科號集合。
      *
      * 為什麼需要這個：預排系統 (JH761005) 的已預排課表課名欄只有中文課名，
@@ -232,63 +297,17 @@ const NthuCourseParser = {
      * 待選表雖然有標籤，但只有停在通識系所時才看得到通識課，切到別的系所就沒了。
      * 所以另外抓一份完整的通識科號當基準，任何頁面都能正確判定。
      *
-     * 不寫死 endpoint，直接沿用頁面上的系所表單來組請求，
-     * 加選系統 (JH713004) 與預排系統 (JH761004) 因此共用同一段程式碼，
-     * 隱藏欄位（含 ACIXSTORE）由 FormData 自動帶上。
-     *
      * @param {HTMLSelectElement} deptSelect - 頁面上的 select[name="new_dept"]
      * @returns {Promise<Set<string>|null>} 已正規化的科號集合；失敗時回傳 null
      */
-    /**
-     * 送出鈕的 onclick 會先把 toChk 設成查詢模式、再改寫 action 才送出表單。
-     * 只帶 new_dept 而沒有 toChk，伺服器會原封不動回傳目前系所的清單。
-     * 這裡把那個值從 onclick 讀出來，加選與預排系統若有差異也不必改程式碼。
-     */
-    readDeptQueryFlag(form) {
-        for (const button of form.querySelectorAll('input[type="button"]')) {
-            const match = (button.getAttribute('onclick') || '').match(/toChk\.value\s*=\s*['"]([^'"]*)['"]/);
-            if (match) return match[1];
-        }
-        return '1'; // 後備值：實測預排系統 (JH761004) 是 '1'
-    },
-
     async fetchGeCourseIds(deptSelect) {
-        const form = deptSelect && deptSelect.form;
-        if (!form) {
+        if (!deptSelect || !deptSelect.form) {
             console.warn('找不到系所查詢表單，略過通識科號總表。');
             return null;
         }
 
         try {
-            // 系所代碼要用選項的原始值：它帶尾隨空白（例如 "GE  "），trim 掉伺服器不認
-            const geOption = [...deptSelect.options].find(option => option.value.trim() === 'GE');
-            if (!geOption) {
-                throw new Error('系所選單中找不到通識 (GE) 選項');
-            }
-
-            const formData = new FormData(form);
-            // 篩選面板是插在頁面表單內部的，我們自己的欄位不該一起送出去
-            for (const key of [...formData.keys()]) {
-                if (key.startsWith('nthu-helper')) formData.delete(key);
-            }
-            formData.set('new_dept', geOption.value);
-            formData.set('toChk', this.readDeptQueryFlag(form));
-
-            // form.action 目前帶著 toChk 的 query string，而 query 會蓋過 body，
-            // 導致回傳的還是原本那個系所，所以要去掉 query 只留路徑
-            const url = form.action.split('?')[0];
-
-            const response = await fetch(url, { method: 'POST', body: formData });
-            if (!response.ok) {
-                throw new Error(`伺服器錯誤: ${response.status}`);
-            }
-
-            const html = new TextDecoder('big5').decode(await response.arrayBuffer());
-            const doc = new DOMParser().parseFromString(html, 'text/html');
-            const table = doc.getElementById('T1');
-            if (!table) {
-                throw new Error('回應中找不到課程表格 T1');
-            }
+            const table = (await this.fetchDeptDocument(deptSelect, 'GE')).getElementById('T1');
 
             const columnIndexes = {};
             table.querySelectorAll('thead tr td, thead tr th').forEach((cell, index) => {

@@ -87,8 +87,10 @@ NthuI18n.register('en', {
 
     // 視窗：暫存清單、偏好設定、歷年成績、AI 統整
     "志願序": "Priority",
-    "加 Add": "Add",
     "加 ADD": "Add",
+    "目前的課程清單裡找不到這門課，可能已停開或科號有異動。": "This course isn't in the current list. It may be cancelled or renumbered.",
+    "請填志願序（{min}～{max}），再按一次加選。": "Enter a priority ({min}–{max}), then press Add again.",
+    "查不到這門課的加選資料，請稍後再試；如果一直失敗，請重新登入選課系統。": "Couldn't load this course's enrollment data. Try again later. If it keeps failing, sign in to the course system again.",
     "大綱": "Syllabus",
     "AI 統整課程大綱": "AI summary of the syllabus",
     "移除": "Remove",
