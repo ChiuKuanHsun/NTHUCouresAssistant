@@ -89,7 +89,8 @@ on that course in its department's list.
 
 **Timetable and saved courses**
 
-- **Saved courses** — keep the ones you are considering and decide later
+- **Saved courses** — keep the ones you are considering, then add them straight from the list
+- **Courses by priority (experimental)** — drag GE and PE courses into order or pick a number for each, then add them all at once or one at a time. Syllabi open from the same list. During the 1st Selection you can also change the order, and it drops and re-adds them after you confirm; in any other stage it never drops a course and only adds new ones
 - **Timetable** — save it once and open it from the toolbar without logging in
 - **English and Chinese** — follows your browser language, or choose one yourself
 
@@ -171,6 +172,7 @@ kept on your computer for 30 days, so reopening a course does not use your quota
 | **Go to course** in the results | Switches department and scrolls to the course |
 | The **three small icons** by a course title | AI summary, past grades, review search |
 | The **bookmark** on each row | Adds the course to your saved list |
+| **By priority** in the saved list | Drag or pick a number to set priorities, then press **Add all**, or **Add** on a single course (enrollment system only) |
 | **Refresh counts** on the panel | Gets the current numbers for every course in the department |
 | **Save timetable** on the panel | Makes your timetable available from the toolbar icon |
 
@@ -188,7 +190,7 @@ default in **Preferences**.
 ## FAQ
 
 **Will it enroll me automatically?**
-No. It finds courses and organizes information. Adding and dropping are up to you.
+No. You press the button to add or drop, and nothing is sent on a schedule or by itself. **Add all** for courses by priority also runs only when you press it, and any course that has to be dropped and re-added is listed for you to confirm first. This works only while the university page says 1st Selection; if the stage can't be read, nothing is dropped.
 
 **Can it see my account or password?**
 No. It runs on the page after you have logged in, does not handle the login, and has no server of its

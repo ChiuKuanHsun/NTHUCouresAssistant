@@ -200,6 +200,82 @@ const NthuCourseParser = {
         return enrolledCourses;
     },
     /**
+     * 解析加選系統的已選清單 (JH713005)，包含志願序與退選按鈕的內容。
+     * 傳進來的可能是沒有顯示出來的文件，innerText 不會有換行，所以不靠換行切欄位。
+     * @param {Document} doc
+     * @returns {Array<{id: string, number: number|null, pending: boolean, quit: Object|null, course: Object}>}
+     *          id 是正規化後的科號；pending 代表還在等亂數；number 是志願序，沒有的為 null；
+     *          quit 是退選要送出的 {action, fields}；course 可以直接放進暫存清單
+     */
+    parseEnrolledPriorities(doc) {
+        const table = doc.getElementById('T1');
+        if (!table) return [];
+        const columns = {};
+        const names = { 科號: 'id', 科目名稱: 'name', 學分: 'credit', 時間: 'time', 教師: 'teacher', 加選方式: 'method', 備註: 'note' };
+        table.querySelectorAll('thead tr td, thead tr th').forEach((cell, index) => {
+            const key = Object.keys(names).find(name => cell.textContent.includes(name));
+            if (key) columns[names[key]] = index;
+        });
+        if (columns.id === undefined) return [];
+
+        const textOf = (row, key) => (row.cells[columns[key]]?.textContent || '').replace(/\s+/g, ' ').trim();
+        return [...table.querySelectorAll('tbody tr')].flatMap(row => {
+            const id = this.normalizeCourseId(textOf(row, 'id'));
+            if (!id) return [];
+            // 備註欄開頭是「通2」「體3」，後面可能還接「Offered in English」等說明
+            const note = textOf(row, 'note').match(/^[通體]\s*(\d{1,2})(?!\d)/);
+            const onclick = row.querySelector('input[type="button"]')?.getAttribute('onclick') || '';
+            const fields = Object.fromEntries([...onclick.matchAll(/form\.(\w+)\.value\s*=\s*(["'])(.*?)\2/g)]
+                .map(match => [match[1], match[3]]));
+            const nameCell = row.cells[columns.name];
+            const rawId = fields.c_key || textOf(row, 'id');
+            return [{
+                id,
+                number: note ? Number(note[1]) : null,
+                pending: /未亂數/.test(textOf(row, 'method')),
+                quit: fields.c_key ? { action: doc.forms.form1?.getAttribute('action') || 'JH713005.php', fields } : null,
+                course: {
+                    id: rawId.replace(/\s+/g, ' '),
+                    name: (nameCell?.querySelector('[id^="name_ch"]')?.textContent || textOf(row, 'name')).trim(),
+                    nameEn: (nameCell?.querySelector('[id^="name_en"]')?.textContent || '').trim(),
+                    teacher: textOf(row, 'teacher'),
+                    credit: textOf(row, 'credit'),
+                    time: this.parseTimeCode(textOf(row, 'time')),
+                    syllabusActionArgs: [rawId],
+                    needsPriority: !!note
+                }
+            }];
+        });
+    },
+
+    /**
+     * 讀出選課說明頁 (JH713002) 寫的目前階段，例如
+     * 「目前進行階段為：第１次選課　(115年12月28日～115年12月30日) Current Session: 1st Selection」。
+     *
+     * 同一頁下方的時程表永遠列著每個階段的名稱，所以只能認「目前進行階段為」後面那一段。
+     * 這個結果會決定能不能退選，讀到的和預期有任何不同都當作讀不到。
+     *
+     * @param {Document} doc
+     * @returns {{name: string, english: string, start: number, end: number}|null}
+     *          name 已轉成半形（「第1次選課」）；start、end 是西元 YYYYMMDD
+     */
+    parseSelectionStage(doc) {
+        const text = (doc.body?.textContent || '').normalize('NFKC').replace(/\s+/g, ' ');
+        const parts = text.split('目前進行階段為');
+        if (parts.length !== 2) return null;
+        const match = parts[1].match(
+            /^ ?: ?([^()]{1,30}?) ?\((\d{3})年(\d{1,2})月(\d{1,2})日 ?~ ?(\d{3})年(\d{1,2})月(\d{1,2})日\) ?(?:Current Session: ?([^(]{1,40}))?/);
+        if (!match) return null;
+        const toDate = (year, month, day) => (Number(year) + 1911) * 10000 + Number(month) * 100 + Number(day);
+        return {
+            name: match[1],
+            english: (match[8] || '').trim(),
+            start: toDate(match[2], match[3], match[4]),
+            end: toDate(match[5], match[6], match[7])
+        };
+    },
+
+    /**
      * 讀出一份課程清單裡每門課的加選按鈕。
      * @param {Document} root - 目前頁面，或 fetchDeptDocument 抓回來的清單
      * @returns {Map<string, {args: string[], mode: string|undefined, priorityRange: number[]|null}>}

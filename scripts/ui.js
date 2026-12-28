@@ -510,6 +510,25 @@ const NthuCourseHelperUI = {
     },
 
     /**
+     * 整理通識、體育課的志願序輸入框（樣式見 .nthu-helper-priority-cell）。
+     * 頁面把「志願序Priority(1~20)」當成預設內容塞在框裡，框一窄就只看得到半個字；
+     * 改用 placeholder。原本的 onfocus 每次點進去都會清掉已經填好的數字，一併拿掉。
+     * 只改 value 屬性值、不動 HTML 上的 value，parseAddActions 要從那裡讀範圍。
+     */
+    tidyPriorityInputs(table) {
+        table.querySelectorAll('tbody td:first-child input[type="text"]').forEach(input => {
+            input.closest('td').classList.add('nthu-helper-priority-cell');
+            input.title = input.getAttribute('value') || '';
+            input.value = '';
+            input.placeholder = t('志願序');
+            input.inputMode = 'numeric';
+            input.removeAttribute('onfocus');
+            input.removeAttribute('onblur');
+            input.style.color = '';
+        });
+    },
+
+    /**
      * 【新增】在所有課程行注入「暫存」書籤按鈕
      * @param {HTMLTableElement} table - 課程表格
      * @param {Array<Object>} savedCourses - 已儲存的課程陣列

@@ -23,6 +23,26 @@ function applyFramesetRatioToTop(ratio) {
         console.error('套用框架比例失敗：', error);
     }
 }
+
+/**
+ * 暫時把上方 frame 拉高，下方只留一小段。
+ * 預設的上方 frame 只有約 350px，志願課程清單放進去只看得到兩三門，沒辦法拖曳排序。
+ * @returns {() => void} 還原成原本的高度
+ */
+function expandTopFrame() {
+    const frameset = window.top.document.querySelector('frameset');
+    if (!frameset) return () => {};
+    const original = frameset.rows;
+    frameset.rows = '*,130';
+    const restore = () => {
+        frameset.rows = original;
+        window.removeEventListener('pagehide', restore);
+    };
+    // 高度記在外層頁面上，這一頁被換掉時也要還原
+    window.addEventListener('pagehide', restore);
+    return restore;
+}
+
 let savedCourses = [];
 
 // 暫存清單改存在 storage.local。
@@ -43,7 +63,8 @@ function toSavedCourse(course) {
         credit: course.credit,
         time: course.time,
         syllabusActionArgs: course.syllabusActionArgs,
-        isGeInput: course.isGeInput
+        // 只有加選系統看得到要不要填志願序；在預排系統存的先留空，之後打開清單時再查
+        needsPriority: NthuPriorityCourses.available ? course.isGeInput : undefined
     };
 }
 
@@ -206,6 +227,63 @@ function getEnrolledFrame() {
     return mainFrame && mainFrame.document ? mainFrame : null;
 }
 
+/**
+ * 讓下方已選清單重新讀取。
+ * 不能用網址重新載入：加退選之後那一頁是表單送出的結果，網址裡沒有登入憑證。
+ * 加退選的欄位在頁面載入時都是空的，直接送出它自己的表單只會重新列出清單。
+ * @returns {Promise<void>} 載入完成（或等太久）時結束
+ */
+function refreshEnrolledFrame() {
+    const frame = getEnrolledFrame();
+    const form = frame?.document.forms.form1;
+    if (!form) return Promise.resolve();
+    return new Promise(resolve => {
+        const timer = setTimeout(resolve, 10000); // 等不到也要放行，不能讓視窗一直鎖著
+        frame.frameElement.addEventListener('load', () => {
+            clearTimeout(timer);
+            resolve();
+        }, { once: true });
+        form.submit();
+    });
+}
+
+/**
+ * 把暫存清單中的志願課排成指定順序，其他課的位置不變。
+ * @param {string[]} ids - 正規化後的科號
+ * @param {Map<string, number>} jumps - 指定了志願序的課（不是接著上一門往下排的）
+ */
+function reorderSavedCourses(ids, jumps) {
+    const keyOf = course => NthuCourseParser.normalizeCourseId(course.id);
+    const slots = savedCourses.flatMap((course, index) => (ids.includes(keyOf(course)) ? [index] : []));
+    const sorted = slots.map(index => savedCourses[index]).sort((a, b) => ids.indexOf(keyOf(a)) - ids.indexOf(keyOf(b)));
+    slots.forEach((slot, index) => {
+        savedCourses[slot] = sorted[index];
+        // 指定要跳號的志願序；沒指定的往下排就好，不記號碼，前面有課移除時才能遞補
+        savedCourses[slot].priorityPick = jumps.get(keyOf(sorted[index]));
+    });
+    persistSavedCourses();
+}
+
+/**
+ * 查出暫存清單中還不確定的課要不要填志願序，查到就記下來，下次不必再查。
+ * @returns {Promise<boolean>} 有沒有查到新的結果
+ */
+async function checkPriorityNeeds() {
+    let changed = false;
+    for (const course of savedCourses.filter(item => NthuPriorityCourses.needsPriority(item) === undefined)) {
+        try {
+            const action = await findAddAction(course.id);
+            if (!action) continue;
+            course.needsPriority = !!action.priorityRange;
+            changed = true;
+        } catch (error) {
+            console.warn('查不到這門課要不要填志願序：', course.id, error);
+        }
+    }
+    if (changed) persistSavedCourses();
+    return changed;
+}
+
 // 已經查過的系所（系所代碼 → 該系每門課的加選按鈕），連續加同一系的課不必重抓
 const deptAddActions = new Map();
 
@@ -268,6 +346,9 @@ async function addSavedCourse(course, button) {
 }
 
 function openSavedCoursesModal(buttonRect) {
+    // 志願課程送出途中不能重開視窗，否則看不到結果
+    if (NthuPriorityCourses._running) return;
+
    const handleRemoveCourse = (courseIdToRemove) => {
         // 移除所有課程
         if (courseIdToRemove === null) {
@@ -293,6 +374,7 @@ function openSavedCoursesModal(buttonRect) {
             // 更新浮動按鈕
             updateSavedListButton();
             uncheckBookmarks(courseToRemove.id);
+            NthuPriorityCourses.refresh();
 
             // --- 【新增】直接操作 DOM 移除 modal 中的對應行，而不是重新打開 ---
             const modalBody = document.querySelector('.saved-courses-modal .modal-body tbody');
@@ -302,15 +384,52 @@ function openSavedCoursesModal(buttonRect) {
                     rowToRemove.remove(); // 直接移除該行
                 }
                 // 如果移除後清單為空，顯示提示訊息
-                if (savedCourses.length === 0) {
-                    modalBody.innerHTML = `<tr><td colspan="8" class="no-saved-courses">${t('尚未暫存任何課程')}</td></tr>`;
-                }
+                if (!modalBody.querySelector('tr')) showSavedCourses();
+                NthuCourseModal.setSavedTabCount('general', generalCourses().length);
             }
         });
     };
 
+    // 加選系統把要填志願序的課分到另一頁；還不確定的先留在一般課程，查完再移過去
+    const splitPriority = NthuPriorityCourses.available;
+    const generalCourses = () => savedCourses.filter(course => !splitPriority || !NthuPriorityCourses.needsPriority(course));
+    const showSavedCourses = () => {
+        NthuCourseModal.renderSavedCourses(generalCourses());
+        NthuPriorityCourses.refresh();
+    };
+
     // 呼叫 modal.js 的函數來顯示視窗
-    NthuCourseModal.showSavedCoursesModal(savedCourses, handleRemoveCourse, buttonRect);
+    NthuCourseModal.showSavedCoursesModal(generalCourses(), handleRemoveCourse, buttonRect, splitPriority);
+    if (splitPriority) {
+        NthuPriorityCourses.mount(document.querySelector('.saved-courses-modal .priority-panel'), {
+            getSaved: () => savedCourses,
+            getEnrolledDoc: () => getEnrolledFrame()?.document || null,
+            findAddAction,
+            onReorder: reorderSavedCourses,
+            onRemove: handleRemoveCourse,
+            keep: (course) => {
+                savedCourses.push(course);
+                updateSavedListButton();
+                return new Promise(resolve => persistSavedCourses(resolve));
+            },
+            markRegular: (id) => {
+                savedCourses.find(course => NthuCourseParser.normalizeCourseId(course.id) === id).needsPriority = false;
+                persistSavedCourses();
+                NthuCourseModal.renderSavedCourses(generalCourses());
+            },
+            refreshEnrolled: refreshEnrolledFrame,
+            onCount: count => NthuCourseModal.setSavedTabCount('priority', count),
+            onBusy: busy => NthuCourseModal.setBusy(busy)
+        });
+        let restoreFrame = null;
+        NthuCourseModal.onSavedTabChange = (tab) => {
+            if (restoreFrame) restoreFrame();
+            restoreFrame = tab === 'priority' ? expandTopFrame() : null;
+        };
+        checkPriorityNeeds().then(changed => {
+            if (changed && document.querySelector('.saved-courses-modal')) showSavedCourses();
+        });
+    }
     const modalContent = document.getElementById('nthu-helper-modal-content');
     if (modalContent) {
         modalContent.addEventListener('click', (event) => {
@@ -636,14 +755,16 @@ function openGradeStatsModal(course, originRect) {
 /**
  * 呼叫選課頁自己的函式（見 execute.js）。
  * @param {Object} [formFields] - 呼叫期間要暫時改掉的表單欄位
+ * @param {string} [target] - 結果要送到哪個 frame；不給就照頁面原本的（下方已選清單）
  */
-function executeInPageContext(functionName, argsArray, formFields = {}) {
+function executeInPageContext(functionName, argsArray, formFields = {}, target = undefined) {
     window.postMessage({
         type: "EXECUTE_ACTION",
         payload: {
             functionName: functionName,
             args: argsArray,
-            formFields
+            formFields,
+            target
         }
     }, "*");
 }
@@ -703,6 +824,7 @@ async function main() {
     // 2. 解析可加選課程
     const courses = NthuCourseParser.parseCourseTable(courseTable);
     NthuCourseHelperUI.injectSearchButtons(courseTable, courses);
+    NthuCourseHelperUI.tidyPriorityInputs(courseTable);
 
     // 3. 注入回到最上方按鈕
     const backToTopButton = NthuCourseHelperUI.createBackToTopButton();
@@ -872,6 +994,7 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
             runFilter();
             refreshTimeGridHighlights();
             NthuCourseFinder.refresh();
+            NthuPriorityCourses.refresh();
         };
         enrolledFrameElement.addEventListener('load', onEnrolledFrameLoad);
         // 監聽器掛在外層 frameset 上，這一頁換系所重載時要自己拆掉，否則會越積越多

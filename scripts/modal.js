@@ -30,9 +30,15 @@ const NthuCourseModal = {
         });
     },
 
+    // 暫存清單切換分頁時呼叫，參數為分頁名稱；視窗關閉時為 null
+    onSavedTabChange: null,
+
     close(immediately = false) {
         const modalOverlay = document.getElementById('nthu-helper-modal-overlay');
         if (modalOverlay) {
+            if (!immediately && modalOverlay.hasAttribute('data-busy')) return;
+            this.onSavedTabChange?.(null);
+            this.onSavedTabChange = null;
             if (immediately) {
                 modalOverlay.remove();
                 return;
@@ -52,8 +58,10 @@ const NthuCourseModal = {
      * @param {Function} onRemoveCallback - 當課程被移除時要執行的回呼函數，
      *        參數為課程科號；傳入 null 表示清空全部。
      *        （不使用陣列索引，因為移除一筆後其餘列的索引會失效。）
+     * @param {DOMRect} [originRect] - 觸發按鈕的位置，用於展開動畫的原點
+     * @param {boolean} [withPriority] - 是否加上「志願課程」分頁（內容由 priorityCourses.js 負責）
      */
-    showSavedCoursesModal(savedCourses, onRemoveCallback, originRect) {
+    showSavedCoursesModal(savedCourses, onRemoveCallback, originRect, withPriority = false) {
         this.close(true);
 
         const modalOverlay = document.createElement('div');
@@ -68,35 +76,6 @@ const NthuCourseModal = {
         }
         modalOverlay.classList.add('opening');
         
-        const dayMap = { 1: 'M', 2: 'T', 3: 'W', 4: 'R', 5: 'F', 6: 'S', 7: 'U' };
-
-        const tableRows = savedCourses.length === 0 
-            ? '<tr><td colspan="8" class="no-saved-courses">' + t('尚未暫存任何課程') + '</td></tr>'
-            : savedCourses.map((course) => {
-                const formattedTime = (course.time || []).map(time => `${dayMap[time.day] || '?'}${time.slot}`).join(' ');
-                // 一律以科號當識別碼，避免移除某一列後其餘列的索引錯位而刪到別的課
-                const courseId = course.id;
-                // 暫存時就知道要填志願序的，先把輸入框放好；其餘按下加選、查到需要時才補上
-                const addActionCellHTML = `${course.isGeInput ? this.priorityInputHTML() : ''}<button class="btn2 add-course-btn" data-action="add" data-course-id="${courseId}">${t('加 ADD')}</button>`;
-                const syllabusActionCellHTML = course.syllabusActionArgs
-                    ? `<button class="btn2 syllabus-btn" data-action="syllabus" data-course-id="${courseId}">${t('大綱')}</button>`
-                      + `<button class="btn2 ai-btn" data-action="ai" data-course-id="${courseId}" title="${t('AI 統整課程大綱')}">${NthuIcons.svg('sparkle', 12)}AI</button>`
-                    : '';
-
-                return `
-                    <tr data-course-id="${courseId}">
-                        <td>${courseId}</td>
-                        <td>${this.escapeHtml(NthuI18n.courseName(course))}</td>
-                        <td>${course.teacher.split('\n')[0]}</td>
-                        <td>${course.credit}</td>
-                        <td>${formattedTime}</td>
-                        <td class="action-cell">${addActionCellHTML}</td>
-                        <td class="action-cell">${syllabusActionCellHTML}</td>
-                        <td><button class="remove-btn" data-course-id="${courseId}">${t('移除')}</button></td>
-                    </tr>
-                `;
-            }).join('');
-
         modalContent.innerHTML = `
             <div class="modal-header">
                 <h2>${t('已暫存課程清單')}</h2>
@@ -105,16 +84,31 @@ const NthuCourseModal = {
                 <button class="delete-all-btn" id="nthu-helper-delete-all-saved-courses">${t('清空全部')}</button>
                 <button id="nthu-helper-modal-close">&times;</button>
             </div>
-            <div class="modal-body">
+            ${withPriority ? `
+            <div class="saved-tabs" role="tablist">
+                <button type="button" role="tab" data-tab="general" aria-selected="true">${t('一般課程')}<span class="saved-tab-count">${savedCourses.length}</span></button>
+                <button type="button" role="tab" data-tab="priority" aria-selected="false">${t('志願課程')}<span class="saved-tab-count">0</span><span class="saved-tab-beta">${t('實驗功能')}</span></button>
+            </div>` : ''}
+            ${withPriority ? '<div class="modal-body priority-panel" role="tabpanel" hidden></div>' : ''}
+            <div class="modal-body general-panel">
                 <table class="saved-courses-table">
                     <thead><tr><th>${t('科號')}</th><th>${t('課程名稱')}</th><th>${t('教師')}</th><th>${t('學分')}</th><th>${t('時間')}</th><th>${t('加選')}</th><th>${t('大綱')}</th><th>${t('操作')}</th></tr></thead>
-                    <tbody>${tableRows}</tbody>
+                    <tbody>${this.savedCourseRowsHTML(savedCourses, withPriority)}</tbody>
                 </table>
             </div>
         `;
         modalOverlay.appendChild(modalContent);
         document.body.appendChild(modalOverlay);
         
+        modalContent.querySelector('.saved-tabs')?.addEventListener('click', (event) => {
+            const tab = event.target.closest('[data-tab]');
+            if (!tab) return;
+            modalContent.querySelectorAll('[data-tab]').forEach(item => item.setAttribute('aria-selected', String(item === tab)));
+            modalContent.querySelector('.general-panel').hidden = tab.dataset.tab !== 'general';
+            modalContent.querySelector('.priority-panel').hidden = tab.dataset.tab !== 'priority';
+            this.onSavedTabChange?.(tab.dataset.tab);
+        });
+
         // 移除按鈕的事件委派
         modalContent.querySelector('tbody').addEventListener('click', (event) => {
             if (event.target.classList.contains('remove-btn')) {
@@ -133,14 +127,62 @@ const NthuCourseModal = {
         
     },
 
-    priorityInputHTML() {
-        return `<input type="text" inputmode="numeric" maxlength="2" placeholder="${t('志願序')}" aria-label="${t('志願序')}" class="ge-priority-input">`;
+    // 一般課程的表格內容
+    savedCourseRowsHTML(savedCourses, withPriority) {
+        const dayMap = { 1: 'M', 2: 'T', 3: 'W', 4: 'R', 5: 'F', 6: 'S', 7: 'U' };
+
+        return savedCourses.length === 0
+            ? `<tr><td colspan="8" class="no-saved-courses">${withPriority ? t('沒有暫存的一般課程') : t('尚未暫存任何課程')}</td></tr>`
+            : savedCourses.map((course) => {
+                const formattedTime = (course.time || []).map(time => `${dayMap[time.day] || '?'}${time.slot}`).join(' ');
+                // 一律以科號當識別碼，避免移除某一列後其餘列的索引錯位而刪到別的課
+                const courseId = course.id;
+                const addActionCellHTML = `<button class="btn2 add-course-btn" data-action="add" data-course-id="${courseId}">${t('加 ADD')}</button>`;
+                const syllabusActionCellHTML = course.syllabusActionArgs
+                    ? `<button class="btn2 syllabus-btn" data-action="syllabus" data-course-id="${courseId}">${t('大綱')}</button>`
+                      + `<button class="btn2 ai-btn" data-action="ai" data-course-id="${courseId}" title="${t('AI 統整課程大綱')}">${NthuIcons.svg('sparkle', 12)}AI</button>`
+                    : '';
+
+                return `
+                    <tr data-course-id="${courseId}">
+                        <td>${courseId}</td>
+                        <td>${this.escapeHtml(NthuI18n.courseName(course))}</td>
+                        <td>${course.teacher.split('\n')[0]}</td>
+                        <td>${course.credit}</td>
+                        <td>${formattedTime}</td>
+                        <td class="action-cell">${addActionCellHTML}</td>
+                        <td class="action-cell">${syllabusActionCellHTML}</td>
+                        <td><button class="remove-btn" data-course-id="${courseId}">${t('移除')}</button></td>
+                    </tr>
+                `;
+            }).join('');
+    },
+
+    renderSavedCourses(savedCourses) {
+        const modal = document.querySelector('.saved-courses-modal');
+        modal.querySelector('.saved-courses-table tbody').innerHTML =
+            this.savedCourseRowsHTML(savedCourses, !!modal.querySelector('.saved-tabs'));
+        this.setSavedTabCount('general', savedCourses.length);
+    },
+
+    setSavedTabCount(tab, count) {
+        const badge = document.querySelector(`.saved-courses-modal [data-tab="${tab}"] .saved-tab-count`);
+        if (badge) badge.textContent = count;
+    },
+
+    // 送出加退選的途中不讓視窗被關掉，否則看不到結果
+    setBusy(busy) {
+        const overlay = document.getElementById('nthu-helper-modal-overlay');
+        if (!overlay) return;
+        overlay.toggleAttribute('data-busy', busy);
+        overlay.querySelectorAll('.delete-all-btn, .saved-tabs, .general-panel').forEach(item => { item.inert = busy; });
     },
 
     // 取得暫存清單某一列的志願序輸入框，沒有就補一個在按鈕前面
     ensurePriorityInput(cell) {
         if (!cell.querySelector('.ge-priority-input')) {
-            cell.insertAdjacentHTML('afterbegin', this.priorityInputHTML());
+            cell.insertAdjacentHTML('afterbegin',
+                `<input type="text" inputmode="numeric" maxlength="2" placeholder="${t('志願序')}" aria-label="${t('志願序')}" class="ge-priority-input">`);
         }
         return cell.querySelector('.ge-priority-input');
     },

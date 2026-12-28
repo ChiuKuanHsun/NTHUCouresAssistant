@@ -14,6 +14,10 @@ const NthuIcons = {
         mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
         // 垃圾桶：清除已存的 API key
         trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+        // 握把、上下箭頭：志願課程排序
+        grip: '<path d="M5 8h14"/><path d="M5 12h14"/><path d="M5 16h14"/>',
+        up: '<path d="m6 15 6-6 6 6"/>',
+        down: '<path d="m6 9 6 6 6-6"/>',
     },
 
     /**
