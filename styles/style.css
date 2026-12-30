@@ -52,6 +52,7 @@
 #nthu-helper-release-notes[hidden] { display: none; }
 #nthu-helper-release-notes .release-list { flex: 1; min-width: 0; }
 #nthu-helper-release-notes h3 { margin: 0 0 4px; padding: 0; border: 0; font-size: 15px; }
+#nthu-helper-release-notes .release-group + h3 { margin-top: 12px; }
 #nthu-helper-release-notes .release-group { display: flex; align-items: flex-start; gap: 10px; margin-top: 4px; }
 #nthu-helper-release-notes ul { margin: 0; padding-left: 18px; }
 #nthu-helper-release-notes .release-tag {
