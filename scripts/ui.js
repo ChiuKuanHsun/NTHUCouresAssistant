@@ -3,15 +3,15 @@
 
 const NthuCourseHelperUI = {
     // 建立篩選器面板
-    createFilterUI(isGePage) {
+    createFilterUI(isGePage, isPePage) {
         
         const container = document.createElement('div');
         // 預設為收合狀態
         container.style = 'margin-top: 10px;';
         container.className = 'nthu-helper-container collapsed';
 
-        const geClashCheckbox = isGePage 
-            ? `<label><input type="checkbox" id="nthu-helper-allow-ge-clash"> ${t('允許通識衝堂')}</label>`
+        const geClashCheckbox = isGePage || isPePage
+            ? `<label><input type="checkbox" id="nthu-helper-allow-ge-clash"> ${t('允許通識/體育衝堂')}</label>`
             : '';
 
 
@@ -41,6 +41,7 @@ const NthuCourseHelperUI = {
                       <label><input type="checkbox" id="nthu-helper-hide-clash"> ${t('隱藏衝堂課程')}</label>
                       ${geClashCheckbox}
                       <label><input type="checkbox" id="nthu-helper-allow-xclass-clash"> ${t('允許X-Class衝堂')}</label>
+                      <label><input type="checkbox" id="nthu-helper-exclude-early"> ${t('排除早八')}</label>
                     </div>
                     <div class="campus-filter-container">
                         <span class="switch-label">${t('校區')}</span>

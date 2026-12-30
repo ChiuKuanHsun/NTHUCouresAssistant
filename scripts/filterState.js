@@ -25,7 +25,8 @@ const NthuFilterState = {
     CHECKBOXES: {
         hideClash: 'nthu-helper-hide-clash',
         allowGeClash: 'nthu-helper-allow-ge-clash',
-        allowXClassClash: 'nthu-helper-allow-xclass-clash'
+        allowXClassClash: 'nthu-helper-allow-xclass-clash',
+        excludeEarly: 'nthu-helper-exclude-early'
     },
 
     // 頁面載入時的偏好設定，由 restore() 記下
@@ -90,10 +91,10 @@ const NthuFilterState = {
         }
         const state = this.load();
         const savedPrefs = state.prefs || {};
-        // 沒存過、或存完之後偏好設定又改過，就以偏好設定為準
+        // 沒存過、或存完之後偏好設定又改過，就以偏好設定為準；沒有對應偏好設定的欄位只看有沒有存過
         const useSaved = (field) => {
             const prefKey = this.PREF_KEYS[field];
-            return state[field] !== undefined && savedPrefs[prefKey] === !!this._prefs[prefKey];
+            return state[field] !== undefined && (!prefKey || savedPrefs[prefKey] === !!this._prefs[prefKey]);
         };
 
         Object.entries(this.TEXT_INPUTS).forEach(([field, id]) => {

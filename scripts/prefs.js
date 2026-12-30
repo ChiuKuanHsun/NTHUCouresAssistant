@@ -68,8 +68,8 @@ const NthuCoursePrefs = {
         {
             key: 'defaultAllowGeClash',
             type: 'toggle',
-            label: '預設允許通識衝堂',
-            hint: '開啟通識選課頁時自動勾選「允許通識衝堂」；需搭配「隱藏衝堂課程」才會看到效果。'
+            label: '預設允許通識/體育衝堂',
+            hint: '開啟通識或體育選課頁時自動勾選「允許通識/體育衝堂」；需搭配「隱藏衝堂課程」才會看到效果。'
         },
         {
             key: 'defaultAllowXClassClash',

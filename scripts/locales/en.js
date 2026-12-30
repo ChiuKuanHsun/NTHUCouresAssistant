@@ -3,7 +3,7 @@
 
 NthuI18n.register('en', {
     // 選課頁面板與選單
-    "允許通識衝堂": "Allow GE conflicts",
+    "允許通識/體育衝堂": "Allow GE/PE conflicts",
     "展開": "Show",
     "收合": "Hide",
     "清除篩選": "Clear filters",
@@ -15,6 +15,8 @@ NthuI18n.register('en', {
     "知道了": "Got it",
     "志願課程（實驗功能）：在暫存課程清單排好通識、體育的志願序，可以一次加選或逐門加選。目前還不穩定，請只在第 1 次選課使用": "By priority (experimental): set the order of GE and PE courses in Saved courses, then add them all at once or one at a time. It is not stable yet, so please use it only during the 1st Selection",
     "換到別的系所或清單時，科號、課名和教師的篩選會自動清空": "Course number, title and instructor filters are now cleared when you switch to another course list",
+    "新增「排除早八」篩選，隱藏有第 1 節（08:00）的課": "New “No 8 a.m. classes” filter hides courses that meet in period 1 (08:00)",
+    "「允許通識衝堂」改成「允許通識/體育衝堂」，體育課的頁面也能用": "“Allow GE conflicts” is now “Allow GE/PE conflicts” and works on PE course pages too",
     "大綱是 PDF 的課，打開大綱頁就能直接看到內容，不用再點開檔案": "PDF syllabi now show right on the syllabus page, so you don't have to open the file",
     "通識、體育課的志願序欄位和加選按鈕變大了": "The priority box and Add button for GE and PE courses are larger",
     "預排時加入書籤的課，正式選課時可以直接從暫存課程清單加選了": "Courses bookmarked during pre-selection can now be added straight from Saved courses once enrollment opens",
@@ -27,6 +29,7 @@ NthuI18n.register('en', {
     "篩選教師姓名...": "Filter by instructor",
     "隱藏衝堂課程": "Hide time conflicts",
     "允許X-Class衝堂": "Allow X-Class conflicts",
+    "排除早八": "No 8 a.m. classes",
     "校區": "Campus",
     "校本部": "Main Campus",
     "南大校區": "Nanda Campus",
@@ -239,8 +242,8 @@ NthuI18n.register('en', {
     "更改後會立刻重新載入選課頁。": "Changing this reloads the course page right away.",
     "預設隱藏衝堂課程": "Hide conflicting courses by default",
     "開啟選課頁時自動勾選「隱藏衝堂課程」。": "Turns on “Hide time conflicts” when the course page opens.",
-    "預設允許通識衝堂": "Allow GE conflicts by default",
-    "開啟通識選課頁時自動勾選「允許通識衝堂」；需搭配「隱藏衝堂課程」才會看到效果。": "Turns on “Allow GE conflicts” when the GE course page opens. Only has an effect together with “Hide time conflicts”.",
+    "預設允許通識/體育衝堂": "Allow GE/PE conflicts by default",
+    "開啟通識或體育選課頁時自動勾選「允許通識/體育衝堂」；需搭配「隱藏衝堂課程」才會看到效果。": "Turns on “Allow GE/PE conflicts” when a GE or PE course page opens. Only has an effect together with “Hide time conflicts”.",
     "預設允許 X-Class 衝堂": "Allow X-Class conflicts by default",
     "開啟選課頁時自動勾選「允許X-Class衝堂」。": "Turns on “Allow X-Class conflicts” when the course page opens.",
     "預設排除南大校區": "Exclude Nanda Campus by default",

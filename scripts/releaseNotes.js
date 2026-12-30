@@ -14,6 +14,14 @@ const NthuReleaseNotes = {
     get releases() {
         return [
             {
+                version: '1.5.2',
+                features: [
+                    t('新增「排除早八」篩選，隱藏有第 1 節（08:00）的課'),
+                    t('「允許通識衝堂」改成「允許通識/體育衝堂」，體育課的頁面也能用')
+                ],
+                fixes: []
+            },
+            {
                 version: '1.5.1',
                 features: [
                     t('大綱是 PDF 的課，打開大綱頁就能直接看到內容，不用再點開檔案')

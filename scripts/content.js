@@ -833,7 +833,8 @@ async function main() {
     // 1. 注入 UI 介面
     const selectedDept = deptSelect.value;
     const isGePage = selectedDept.includes('GE');
-    const filterUI = NthuCourseHelperUI.createFilterUI(isGePage);
+    const isPePage = selectedDept.startsWith('PE');
+    const filterUI = NthuCourseHelperUI.createFilterUI(isGePage, isPePage);
     courseTable.parentNode.insertBefore(filterUI, courseTable);
     NthuReleaseNotes.bind(filterUI);
     
@@ -893,6 +894,7 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
     const allowGeClashCheckbox = document.getElementById('nthu-helper-allow-ge-clash');
     const timeFilterModeOptions = document.querySelector('.time-filter-mode-options');
     const allowXClassClashCheckbox = document.getElementById('nthu-helper-allow-xclass-clash');
+    const excludeEarlyCheckbox = document.getElementById('nthu-helper-exclude-early');
     const refreshBtn = document.getElementById('nthu-helper-refresh-counts-btn');
     const saveBtn = document.getElementById('nthu-helper-save-schedule-btn');
     const openTempListBtn = document.getElementById('nthu-helper-open-temp-list-btn');
@@ -1058,6 +1060,7 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
     if (allowXClassClashCheckbox) {
         allowXClassClashCheckbox.addEventListener('change', onFilterChange);
     }
+    excludeEarlyCheckbox.addEventListener('change', onFilterChange);
     if (timeFilterModeOptions) {
         timeFilterModeOptions.addEventListener('change', onFilterChange);
     }
@@ -1179,7 +1182,7 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
             hideClash: hideClashCheckbox.checked,
             readEnrolled: readEnrolledCourses,
             readAllowedClash: () => ({
-                // 「允許通識衝堂」只有通識頁才有勾選框，其他系所用上次的設定
+                // 「允許通識/體育衝堂」只有通識和體育的頁面才有勾選框，其他系所用上次的設定
                 ge: allowGeClashCheckbox
                     ? allowGeClashCheckbox.checked
                     : (NthuFilterState.load().allowGeClash ?? prefs.defaultAllowGeClash),

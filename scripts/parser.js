@@ -15,6 +15,11 @@ const NthuCourseParser = {
         return slots;
     },
 
+    // 體育課的科號，開課單位是 PE、PE1（大一體育）、PE3（校隊）
+    isPeCourse(id) {
+        return /^\d{5}PE/.test(this.normalizeCourseId(id));
+    },
+
     // 依教室判斷校區：教室含 Nanda 字樣者屬南大校區，其餘一律視為校本部
     parseCampus(room) {
         return /nanda/i.test(room) ? 'nanda' : 'main';

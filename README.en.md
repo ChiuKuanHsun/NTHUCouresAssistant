@@ -74,8 +74,8 @@ on that course in its department's list.
 
 **Filters**
 
-- **Hide conflicts** — with optional exceptions for GE and X-Class courses
-- **More filters** — time, course number, title, instructor, campus and GE category
+- **Hide conflicts** — with optional exceptions for GE/PE and X-Class courses
+- **More filters** — time, no 8 a.m. classes, course number, title, instructor, campus and GE category
 - **They stay put** — time, campus and other filters survive switching departments; course number, title and instructor are cleared
 - **Searchable department menu** — type a Chinese name, an English name or a department code
 

@@ -28,8 +28,8 @@
 • 即時人數：已選上和待亂數的人數
 
 【篩選】
-• 隱藏和已選課程衝堂的課，可以另外允許通識或 X-Class 衝堂
-• 依時段、科號、課名、教師、校區、通識類別篩選
+• 隱藏和已選課程衝堂的課，可以另外允許通識/體育或 X-Class 衝堂
+• 依時段、科號、課名、教師、校區、通識類別篩選，也可以排除早八
 • 切換系所後，時段、校區等條件會保留，科號、課名和教師會清空
 
 【查課程資料】
@@ -52,6 +52,7 @@
 課程資料來自清華大學的公開資料與課務組課程查詢平台。本擴充功能由個人開發，並非清華大學官方產品，選課結果請以校務資訊系統為準。
 
 【更新紀錄】
+v1.5.2：新增「排除早八」篩選，隱藏有第 1 節（08:00）的課；「允許通識衝堂」改成「允許通識/體育衝堂」，體育課的頁面也能用。
 v1.5.1：大綱是 PDF 的課，打開大綱頁就能直接看到內容，不用再點開檔案；換到別的系所或清單時，科號、課名和教師的篩選會自動清空。
 v1.5.0：新增志願課程（實驗功能），可以拖曳或選號碼排志願序，一次加選或逐門加選；放大通識、體育課的志願序欄位和加選按鈕；更新後會在面板上列出這次改了什麼。
 v1.4.1：修正在預排系統加入書籤的課程，到正式選課時無法從暫存清單直接加選；需要志願序的課會提示填寫。
@@ -88,8 +89,8 @@ SHOWN IN THE COURSE LIST
 • Live counts: students enrolled and students waiting for the lottery
 
 FILTERS
-• Hide courses that conflict with your timetable, with exceptions for GE or X-Class courses
-• Filter by time, course number, title, instructor, campus and GE category
+• Hide courses that conflict with your timetable, with exceptions for GE/PE or X-Class courses
+• Filter by time, course number, title, instructor, campus and GE category, or leave out 8 a.m. classes
 • Time, campus and other filters stay in place when you switch departments; course number, title and instructor are cleared
 
 COURSE INFORMATION
@@ -112,6 +113,7 @@ PRIVACY
 Course data comes from National Tsing Hua University's open data and the Division of Curriculum course search. This extension is developed independently and is not an official NTHU product. Please rely on the Academic Information System for your final results.
 
 WHAT'S NEW
+v1.5.2: Added a filter that hides 8 a.m. classes. “Allow GE conflicts” is now “Allow GE/PE conflicts” and works on PE course pages too.
 v1.5.1: PDF syllabi now show right on the syllabus page, so you don't have to open the file. Course number, title and instructor filters are now cleared when you switch to another course list.
 v1.5.0: Added courses by priority (experimental): drag GE and PE courses into order or pick a number for each, then add them all at once or one at a time. The priority box and Add button in the course list are larger. The panel now lists what changed after an update.
 v1.4.1: Fixed courses bookmarked during pre-selection that could not be added from the saved list once enrollment opened. Courses that need a priority now ask for one.

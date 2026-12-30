@@ -29,7 +29,17 @@ const NthuCourseFilter = {
         return false;
     },
 
-    // 檢查待選課程是否與已選課程列表衝堂 (包含通識衝堂的複雜邏輯)
+    // 志願課：通識和體育共用同一組志願序，彼此可以衝堂，和其他課不行
+    isPriorityCourse(course) {
+        return course.isGe || NthuCourseParser.isPeCourse(course.id);
+    },
+
+    // 早八：任何一天有第 1 節（08:00）
+    isEarlyCourse(course) {
+        return course.time.some(({ slot }) => slot === '1');
+    },
+
+    // 檢查待選課程是否與已選課程列表衝堂 (包含通識/體育衝堂的複雜邏輯)
     isCourseClashing(courseToCheck, enrolledCourses, allowGeClash, allowXClassClash) {
         if (!enrolledCourses || enrolledCourses.length === 0) return false;
 
@@ -44,8 +54,8 @@ const NthuCourseFilter = {
                             continue; // 跳過此次衝堂判斷，繼續檢查下一個時段
                         }
 
-                        // 如果允許通識衝堂，且兩門課都是通識課，則不算衝堂
-                        if (allowGeClash && courseToCheck.isGe && enrolledCourse.isGe) {
+                        // 如果允許通識/體育衝堂，且兩門課都是通識或體育課，則不算衝堂
+                        if (allowGeClash && this.isPriorityCourse(courseToCheck) && this.isPriorityCourse(enrolledCourse)) {
                             continue; // 繼續檢查下一個時段，因為這個衝堂被允許了
                         }
                         return true; // 發現衝堂
@@ -126,6 +136,7 @@ const NthuCourseFilter = {
         const teacherQuery = document.getElementById('nthu-helper-filter-teacher').value.toLowerCase();
         const courseNoQuery = document.getElementById('nthu-helper-filter-courseNo').value.toLowerCase();
         const hideClash = document.getElementById('nthu-helper-hide-clash').checked;
+        const excludeEarly = document.getElementById('nthu-helper-exclude-early').checked;
         const timeFilterMode = this.getTimeFilterMode();
         const selectedTimes = this.getSelectedTimeSlots();
 
@@ -165,6 +176,8 @@ const NthuCourseFilter = {
             // 衝堂邏輯是「AND」，不能與已選課程衝堂
             const clashMatch = !hideClash || !this.isCourseClashing(course, enrolledCourses, allowGeClash, allowXClassClash);
 
+            const earlyMatch = !excludeEarly || !this.isEarlyCourse(course);
+
             // Category Check
             let categoryMatch = true;
             if (selectedCategories.length > 0) {
@@ -178,7 +191,7 @@ const NthuCourseFilter = {
                 selectedCampuses.includes(course.campus || NthuCourseParser.parseCampus(course.room || ''));
 
             // pinned：使用者剛指定要看的那一門（見 locateCourse），不受篩選影響
-            if (course.pinned || (nameMatch && teacherMatch && courseNoMatch && timeSelectMatch && clashMatch && categoryMatch && campusMatch)) {
+            if (course.pinned || (nameMatch && teacherMatch && courseNoMatch && timeSelectMatch && clashMatch && earlyMatch && categoryMatch && campusMatch)) {
                 row.style.display = '';
                 visible += 1;
             } else {
