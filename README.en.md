@@ -76,7 +76,7 @@ on that course in its department's list.
 
 - **Hide conflicts** — with optional exceptions for GE and X-Class courses
 - **More filters** — time, course number, title, instructor, campus and GE category
-- **They stay put** — your filters survive switching departments
+- **They stay put** — time, campus and other filters survive switching departments; course number, title and instructor are cleared
 - **Searchable department menu** — type a Chinese name, an English name or a department code
 
 **Course information**

@@ -14,6 +14,7 @@ NthuI18n.register('en', {
     "修正": "Fixed",
     "知道了": "Got it",
     "志願課程（實驗功能）：在暫存課程清單排好通識、體育的志願序，可以一次加選或逐門加選。目前還不穩定，請只在第 1 次選課使用": "By priority (experimental): set the order of GE and PE courses in Saved courses, then add them all at once or one at a time. It is not stable yet, so please use it only during the 1st Selection",
+    "換到別的系所或清單時，科號、課名和教師的篩選會自動清空": "Course number, title and instructor filters are now cleared when you switch to another course list",
     "大綱是 PDF 的課，打開大綱頁就能直接看到內容，不用再點開檔案": "PDF syllabi now show right on the syllabus page, so you don't have to open the file",
     "通識、體育課的志願序欄位和加選按鈕變大了": "The priority box and Add button for GE and PE courses are larger",
     "預排時加入書籤的課，正式選課時可以直接從暫存課程清單加選了": "Courses bookmarked during pre-selection can now be added straight from Saved courses once enrollment opens",

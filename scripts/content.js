@@ -1109,7 +1109,7 @@ function setupEventListeners(courses, table, backToTopButton, prefs) {
     // --- 還原換系所前的篩選條件，沒有的話套用偏好設定的預設值 ---
     // 放在所有監聽器綁定完之後，並且直接改狀態、手動跑一次 runFilter，
     // 而不是靠 dispatchEvent 觸發，避免每個條件各自觸發一次重跑整張表。
-    NthuFilterState.restore(prefs);
+    NthuFilterState.restore(prefs, courses.filter(Boolean).map(course => course.id));
     const { panelOpen, timeGridOpen } = NthuFilterState.load();
     if (panelOpen) setPanelOpen(true);
     if (timeGridOpen) setTimeGridOpen(true);

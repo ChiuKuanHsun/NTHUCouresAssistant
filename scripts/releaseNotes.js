@@ -18,7 +18,9 @@ const NthuReleaseNotes = {
                 features: [
                     t('大綱是 PDF 的課，打開大綱頁就能直接看到內容，不用再點開檔案')
                 ],
-                fixes: []
+                fixes: [
+                    t('換到別的系所或清單時，科號、課名和教師的篩選會自動清空')
+                ]
             },
             {
                 version: '1.5.0',
