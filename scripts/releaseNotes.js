@@ -2,12 +2,13 @@
 // 更新通知：更新後在「NTHU COURSE ASSISTANT」面板上列出這次改了什麼，按「知道了」就收起來，
 // 之後點標題旁的版本號可以再看一次。內容腳本和 background.js 共用。
 //
-// 發新版時在 releases 最前面加一筆，版本號要和 manifest.json 一樣；很舊的可以刪掉。
+// 發新版時在 releases 最前面加一筆，版本號要和 manifest.json 一樣。
+// 面板會把 releases 全部列出來，不想再顯示的舊版本就從這裡刪掉。
 
 const NthuReleaseNotes = {
     SEEN_KEY: 'nthuHelperSeenRelease',
 
-    unread: [],
+    unread: false,
 
     // 新的在前。寫成 getter 是因為要等介面語言載入後，t() 才知道該用哪一種
     get releases() {
@@ -36,22 +37,21 @@ const NthuReleaseNotes = {
     async load() {
         try {
             const seen = (await chrome.storage.local.get(this.SEEN_KEY))[this.SEEN_KEY];
-            const index = this.releases.findIndex(release => release.version === seen);
-            // 沒有紀錄（從還沒有這個功能的版本更新上來）就只列最新的
-            this.unread = this.releases.slice(0, index === -1 ? 1 : index);
+            // 沒有紀錄代表是從還沒有這個功能的版本更新上來的，也算沒看過
+            this.unread = seen !== this.releases[0].version;
         } catch (error) {
             console.error('讀取更新通知失敗：', error);
         }
     },
 
     async markSeen() {
-        this.unread = [];
+        this.unread = false;
         await chrome.storage.local.set({ [this.SEEN_KEY]: this.releases[0].version });
     },
 
     buttonHtml() {
         return `<button id="nthu-helper-version-btn" type="button" title="${t('查看更新內容')}"
-            aria-expanded="${this.unread.length > 0}" aria-controls="nthu-helper-release-notes">v${this.releases[0].version}</button>`;
+            aria-expanded="${this.unread}" aria-controls="nthu-helper-release-notes">v${this.releases[0].version}</button>`;
     },
 
     panelHtml() {
@@ -60,10 +60,9 @@ const NthuReleaseNotes = {
                 <span class="release-tag ${kind}">${label}</span>
                 <ul>${items.map(item => `<li>${item}</li>`).join('')}</ul>
             </div>`;
-        const shown = this.unread.length ? this.unread : this.releases.slice(0, 1);
         return `
-            <section id="nthu-helper-release-notes" ${this.unread.length ? '' : 'hidden'}>
-                <div class="release-list">${shown.map(({ version, features, fixes }) => `
+            <section id="nthu-helper-release-notes" ${this.unread ? '' : 'hidden'}>
+                <div class="release-list">${this.releases.map(({ version, features, fixes }) => `
                     <h3>${t('v{version} 更新內容', { version })}</h3>
                     ${group('feature', t('新功能'), features)}
                     ${group('fix', t('修正'), fixes)}`).join('')}
@@ -79,7 +78,7 @@ const NthuReleaseNotes = {
             panel.hidden = !open;
             button.setAttribute('aria-expanded', String(open));
             // 收起來就算看過了，換系所重新載入時不再出現
-            if (!open && this.unread.length) this.markSeen();
+            if (!open && this.unread) this.markSeen();
         };
         button.addEventListener('click', () => setOpen(panel.hidden));
         container.querySelector('#nthu-helper-release-close').addEventListener('click', () => {
