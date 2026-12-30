@@ -85,6 +85,7 @@ on that course in its department's list.
 - **Past offerings** — every semester since Fall 2019 in which the course was offered, and who taught it
 - **Reviews** — search Dcard, NTHU MODS, Opass or Google
 - **AI syllabus summary** — grading, assignments, exams, textbooks and AI policy at a glance, for PDF syllabi too (needs your own Gemini API key)
+- **PDF syllabus preview** — read it right on the syllabus page, without opening the file
 - **Instructor email** — shown directly on the syllabus page
 
 **Timetable and saved courses**

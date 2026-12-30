@@ -13,6 +13,13 @@ const NthuReleaseNotes = {
     get releases() {
         return [
             {
+                version: '1.5.1',
+                features: [
+                    t('大綱是 PDF 的課，打開大綱頁就能直接看到內容，不用再點開檔案')
+                ],
+                fixes: []
+            },
+            {
                 version: '1.5.0',
                 features: [
                     t('志願課程（實驗功能）：在暫存課程清單排好通識、體育的志願序，可以一次加選或逐門加選。目前還不穩定，請只在第 1 次選課使用'),

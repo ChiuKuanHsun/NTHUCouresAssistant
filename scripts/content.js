@@ -595,6 +595,21 @@ function injectInstructorEmails() {
 }
 
 /**
+ * PDF 型大綱：在連結下方直接顯示 PDF，不必再點開。用的是 Chrome 內建的檢視器。
+ * 框架裡不放文字，AI 統整之後重新解析這頁時，大綱內容才不會多出東西。
+ */
+function injectPdfPreview({ pdfUrl, pdfLink }) {
+    // 使用者把 Chrome 設成「下載 PDF」時不能嵌入，否則一開大綱就會自動下載檔案
+    if (!pdfLink || !navigator.pdfViewerEnabled) return;
+    const preview = document.createElement('iframe');
+    preview.className = 'nthu-helper-syllabus-pdf';
+    preview.title = t('大綱 PDF 預覽');
+    // 檢視器的參數：收起縮圖側欄、頁面寬度貼齊框架
+    preview.src = `${pdfUrl}#navpanes=0&view=FitH`;
+    pdfLink.closest('td').appendChild(preview);
+}
+
+/**
  * 大綱視窗（common/Syllabus/1.php）本身：右上角放一顆小按鈕，點了從右側滑出抽屜。
  * 不直接把摘要塞在頁面最上面，原始大綱才是這頁的主角；抽屜跟原文並排，方便對照。
  * 這頁的大綱就在眼前，直接拿 document 解析，不必再連線一次。
@@ -604,6 +619,7 @@ async function initSyllabusPage() {
     const parsed = NthuSyllabusAI.parseSyllabusDoc(document);
     // 教師 email 不需要 API key，先做；放在 parse 之後，parsed.teacher 才不會混進 email
     injectInstructorEmails();
+    injectPdfPreview(parsed);
     if (!parsed.id) return;
 
     const launcher = document.createElement('button');

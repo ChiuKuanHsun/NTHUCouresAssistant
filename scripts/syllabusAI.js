@@ -171,7 +171,7 @@ const NthuSyllabusAI = {
      *
      * @param {Document} doc - 大綱頁（fetch 回來的，或在大綱頁上直接用 document）
      * @returns {{ id, name, nameEn, teacher, time, room, credit, size,
-     *            description, outline, pdfUrl, keywords }}
+     *            description, outline, pdfUrl, pdfLink }} pdfLink 是頁面上的 PDF 連結元素
      */
     parseSyllabusDoc(doc) {
         const info = { id: '', name: '', nameEn: '', teacher: '', time: '', room: '', credit: '', size: '' };
@@ -204,10 +204,11 @@ const NthuSyllabusAI = {
         });
 
         let pdfUrl = null;
+        let pdfLink = null;
         let outline = '';
         if (outlineCell) {
-            const pdfLink = [...outlineCell.querySelectorAll('a[href]')]
-                .find(a => /\.pdf(\?|$)/i.test(a.getAttribute('href')));
+            pdfLink = [...outlineCell.querySelectorAll('a[href]')]
+                .find(a => /\.pdf(\?|$)/i.test(a.getAttribute('href'))) || null;
             if (pdfLink) {
                 pdfUrl = new URL(pdfLink.getAttribute('href'), this.SYLLABUS_URL).href;
             }
@@ -222,7 +223,7 @@ const NthuSyllabusAI = {
             }
         }
 
-        return { ...info, description, outline, pdfUrl };
+        return { ...info, description, outline, pdfUrl, pdfLink };
     },
 
     async loadPdfBase64(url) {
